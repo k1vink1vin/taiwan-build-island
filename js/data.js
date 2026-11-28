@@ -122,8 +122,8 @@ const BASE = [
     desc: '新北市的第一條輕軌，綠山線在 2018 年通車，藍海線第一期在 2020 年通車。' },
   { id: 'ankeng', name: '安坑輕軌', cat: 'rail', gov: 'local', county: 'NTP', type: 'lrt', line: '#c39b6a', viaduct: true, start: 2016, end: 2023,
     desc: '連接新店安坑和十四張的輕軌，2023 年通車，有一段高架經過山區。' },
-  { id: 'danjiang', name: '淡江大橋', cat: 'transport', gov: 'central', county: 'NTP', type: 'danjiang', start: 2019, end: 2025,
-    desc: '跨越淡水河口的單塔斜張橋，設計者是建築師札哈・哈蒂（Zaha Hadid），2025 年通車。' },
+  { id: 'danjiang', name: '淡江大橋', cat: 'transport', gov: 'central', county: 'NTP', type: 'danjiang', start: 2019, end: 2026,
+    desc: '跨越淡水河口的單塔斜張橋，設計者是建築師札哈・哈蒂（Zaha Hadid），2026 年 5 月 12 日通車。' },
 
   // ── 桃園市 ──
   { id: 't3', name: '桃園機場第三航廈', cat: 'transport', gov: 'central', county: 'TYN', type: 'airport', start: 2020, end: null,
@@ -482,6 +482,34 @@ const EARLY = [
     desc: '在基隆八斗子的北部火力發電廠舊址，2014 年開館。年份為概略值。' },
   { id: 'sml_ropeway', name: '日月潭纜車', cat: 'transport', gov: 'private', county: 'NAN', type: 'ropeway', start: 2007, end: 2009,
     desc: '連接日月潭和九族文化村的纜車，2009 年底開始營運，可以從空中看日月潭。開工年為概略值。' },
+
+  // ── 第七批：離島與花東 ──
+  { id: 'pen_cruise', name: '澎湖國際線郵輪旅運中心', cat: 'transport', gov: 'central', county: 'PEN', type: 'cruise', start: 2024, end: null,
+    desc: '馬公港的國際郵輪旅運中心，2024 年 4 月動工，預計 2026 年第 3 季完工、第 4 季啟用。' },
+  { id: 'fuao', name: '馬祖福澳港浮動碼頭', cat: 'transport', gov: 'local', county: 'LIE', type: 'port', start: 2023, end: 2025,
+    desc: '南竿福澳港新增 3 席 500 噸級客船泊位的浮動碼頭，2025 年 6 月完工。開工年為概略值。' },
+  { id: 'matsu_bridge', name: '馬祖大橋（南北竿大橋）', cat: 'transport', gov: 'local', county: 'LIE', type: 'kinmenbridge', planned: true, start: 2024, end: null,
+    desc: '連接南竿和北竿的跨海大橋，造價約 381 億元，技術上確定可行，還在等中央審議核定。' },
+  { id: 'beigan_airport', name: '北竿機場跑道改善', cat: 'transport', gov: 'central', county: 'LIE', type: 'airport', planned: true, start: 2025, end: null,
+    desc: '把北竿機場跑道升級並延長，規劃 2025 年動工、2032 年完工；環評曾受質疑，時程可能變動。' },
+  { id: 'hl_station', name: '花蓮車站新站', cat: 'rail', gov: 'central', county: 'HUA', type: 'tcstation', start: 2014, end: 2018,
+    desc: '花蓮火車站改建，2014 年開工、耗資約 8.5 億元，新站每天可以容納 5 萬人次。完工年為概略值。' },
+  { id: 'hl_railpark', name: '花蓮鐵道文化園區', cat: 'public', gov: 'local', county: 'HUA', type: 'oldstreet', start: 2003, end: 2011,
+    desc: '把花蓮舊火車站周邊的鐵道建築修復了 8 年，2011 年正式啟用。' },
+  { id: 'dongdamen', name: '花蓮東大門夜市', cat: 'commerce', gov: 'local', county: 'HUA', type: 'nightmarket', start: 2014, end: 2015,
+    desc: '把花蓮多個夜市整併在一起，2015 年 7 月完工開幕，是東部最大的夜市。開工年為概略值。' },
+  { id: 'tt_lib', name: '臺東縣立圖書館新館', cat: 'public', gov: 'local', county: 'TTT', type: 'tnlib', start: 2019, end: 2026,
+    desc: '建築師張樞以「山嵐」為設計意象，歷經 14 年規劃興建，2026 年 4 月 22 日開幕。開工年為概略值。' },
+
+  // ── 第八批：快速道路、醫院、大學 ──
+  { id: 'th74', name: '台 74 線快速道路（中彰快速道路・台中環線）', cat: 'transport', gov: 'central', county: 'TXG', type: 'interchange', start: 1998, end: 2013,
+    desc: '環繞台中市區的快速道路，2002 年 5 月第一段（中彰快速道路）通車，2013 年底全線完工。開工年為概略值。' },
+  { id: 'ntucc', name: '台大癌醫中心醫院', cat: 'public', gov: 'central', county: 'TPE', type: 'hospital', start: 2009, end: 2019,
+    desc: '由郭台銘捐款興建，地上 15 層、約 500 床，2018 年 12 月試營運，2019 年 7 月正式開院。開工年為概略值。' },
+  { id: 'ntust_zb', name: '台科大竹北校區', cat: 'public', gov: 'central', county: 'HSQ', type: 'village', start: 2025, end: null,
+    desc: '停工 5 年後在 2025 年重新啟動，投入約 11 億元，預計 2028 年完工。' },
+  { id: 'nthu_kh', name: '清華大學高雄校區', cat: 'public', gov: 'central', county: 'KHH', type: 'ntplib', start: 2024, end: 2026,
+    desc: '清華大學在高雄設立的校區，2026 年啟用，預計 10 年培育千名高科技人才。開工年為概略值。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

@@ -1263,6 +1263,33 @@ B.ropeway = (p, g, T) => {
   T.push(t => cabs.forEach(({ c, o }) => { const u = (t * 0.05 + o) % 1; const q = cable.getPointAt(u); c.position.set(q.x, q.y - 0.5, q.z); }));
 };
 
+// 夜市：一排排攤位、紅燈籠和人潮
+B.nightmarket = (p, g, T) => {
+  add(g, plaza(8, 8, 0, 0, '#cfc6b4'));
+  const cols = ['#e94f3a', '#f6c344', '#4fb0e0', '#7fc8a9', '#f08cae'];
+  for (const z of [-2.4, 0, 2.4]) for (let i = 0; i < 6; i++) {
+    const x = -3.2 + i * 1.28;
+    add(g, box(1.1, 0.7, 0.9, mat('#e8e2d6'), x, 0, z), box(1.2, 0.08, 1.1, mat(cols[(i + z * 3) % 5 | 0]), x, 1.1, z));
+    add(g, cyl(0.03, 0.03, 1.1, M.dark(), 4, x - 0.55, 0, z + 0.5), cyl(0.03, 0.03, 1.1, M.dark(), 4, x + 0.55, 0, z + 0.5));
+  }
+  const lights = [];
+  for (let i = 0; i < 14; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), mat('#ffcc66', { emissive: '#ff9900', emissiveIntensity: 0.9 })); l.position.set(-3.6 + i * 0.55, 1.5, (i % 2 ? 1.2 : -1.2)); g.add(l); lights.push(l); }
+  const people = [];
+  for (let i = 0; i < 12; i++) { const pp = cyl(0.08, 0.1, 0.35, mat(cols[i % 5]), 6); g.add(pp); people.push({ pp, o: i }); }
+  T.push(t => people.forEach(({ pp, o }) => { pp.position.set(((t * 0.4 + o * 0.7) % 7.2) - 3.6, 0, o % 2 ? 1.2 : -1.2); }));
+};
+
+// 醫院：白色大樓、紅十字、屋頂停機坪
+B.hospital = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(6, 1.6, 4, facadeMat('#eef1f2', '#7aa6c2', 12, 3, 0.15), 0, 0, -0.6));
+  add(g, box(3.6, 6, 2.6, facadeMat('#f4f6f7', '#6f9bb8', 6, 14, 0.15), -0.6, 1.6, -1));
+  add(g, cyl(0.9, 0.9, 0.08, mat('#3a3f45'), 16, -0.6, 7.6, -1), cyl(0.7, 0.7, 0.09, mat('#f6c344'), 16, -0.6, 7.6, -1));
+  add(g, box(0.9, 0.25, 0.06, mat('#d9282f'), 1.24, 6.4, -1), box(0.25, 0.9, 0.06, mat('#d9282f'), 1.24, 6.07, -1));
+  add(g, box(2.4, 0.15, 1.2, M.white(), 1.8, 1.2, 2), box(2.2, 1.2, 0.06, M.glass(), 1.8, 0, 1.45));
+  g.add(tree(-3.3, 3.2), tree(-2, 3.4));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));

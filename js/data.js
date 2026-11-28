@@ -793,7 +793,7 @@ const EARLY = [
     desc: '1943 年建造、2004 年關閉的瓶蓋工廠，保留為歷史建築後改造成品牌和新創基地，2020 年 12 月 5 日開幕。開工年為概略值。' },
   { id: 'fugang_port', name: '富岡港客運中心', cat: 'transport', gov: 'local', county: 'TTT', type: 'cruise', start: 2024, end: null,
     desc: '台東往綠島、蘭嶼的海運客運中心，即將啟用。開工年為概略值。' },
-  { id: 'hsq_art', name: '新竹縣美術館', cat: 'public', gov: 'local', county: 'HSQ', type: 'greenlib', planned: true, start: 2027, end: null,
+  { id: 'hsq_art', name: '新竹縣美術館', cat: 'public', gov: 'local', county: 'HSQ', type: 'greenlib', planned: true, start: 2026, end: null,
     desc: '在新竹縣立總圖書館旁、靈感取自三合院的美術館，還在籌備，預計 2030 年完工。' },
 ];
 

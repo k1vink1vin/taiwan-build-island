@@ -149,23 +149,16 @@ function ringCurve(ids) {
   }
   const coef = b.map((v, i) => v / A[i][i]);
   const base = a => row(a).reduce((t, v, i) => t + v * coef[i], 0);
-  // 修正：讓環一定經過每個沿線縣市（離縣市中心不超過島半徑的 0.25 倍）
-  const target = th.map((a, i) => { const e = rr[i] - base(a), lim = byId[ids[i]].R * 0.25; return base(a) + THREE.MathUtils.clamp(e, -lim, lim); });
-  const g = th.map(() => 0);
-  const blend = a => {
-    let ws = 0, cs = 0;
-    th.forEach((t, i) => { let d = Math.abs(a - t) % (Math.PI * 2); d = Math.min(d, Math.PI * 2 - d); const w = Math.exp(-(d * d) / 0.006); ws += w; cs += w * g[i]; });
-    return ws > 1e-9 ? cs / ws * Math.min(1, ws) : 0;
-  };
-  for (let k = 0; k < 40; k++) th.forEach((a, i) => { g[i] += (target[i] - (base(a) + blend(a))) * 0.6; });
-  const fit = a => base(a) + blend(a);
-  // 依路線順序決定環的方向
-  const dir = Math.sign(Math.sin(th[1] - th[0])) || -1;
-  const N = 160, ring = [];
-  for (let i = 0; i < N; i++) { const a = th[0] + dir * i / N * Math.PI * 2; ring.push(new THREE.Vector3(cx + Math.cos(a) * fit(a), 0, cz + Math.sin(a) * fit(a))); }
-  const curve = new THREE.CatmullRomCurve3(ring, true, 'centripetal');
-  const knot = i => { let d = (th[i] - th[0]) * dir; d = ((d % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return d / (Math.PI * 2); };
-  return { curve, knot };
+  // 每個縣市的通過點：往平滑的環靠，但離縣市中心不超過島半徑的 0.25 倍 → 環一定穿過每座島
+  const way = P.map((p, i) => {
+    const a = th[i], rb = base(a);
+    const ring = new THREE.Vector2(cx + Math.cos(a) * rb, cz + Math.sin(a) * rb);
+    const d = ring.clone().sub(p), lim = byId[ids[i]].R * 0.25;
+    if (d.length() > lim) d.setLength(lim);
+    return new THREE.Vector3(p.x + d.x, 0, p.y + d.y);
+  });
+  const curve = new THREE.CatmullRomCurve3(way, true, 'centripetal');
+  return { curve, knot: i => i / way.length };
 }
 function makeCurve(ids, closed = false) {
   if (closed) return ringCurve(ids);

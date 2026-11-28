@@ -1390,6 +1390,15 @@ B.waterpipe = (p, g) => {
   [[-3, 2.4], [-1.2, 3], [3, -2.6], [1.4, -3.2]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.6, 7), mat('#5c9a4f')); m.position.set(x, 0.8, z); g.add(m); });
 };
 
+// 電廠：鍋爐廠房、高煙囪、圓頂煤倉
+B.powerplant = (p, g) => {
+  add(g, plaza(8, 8, 0, 0, '#cfcdc6'));
+  [-2.2, 0, 2.2].forEach(x => add(g, box(1.6, 3.2, 1.8, mat('#d9dcde'), x, 0, -1.6), box(1.62, 0.3, 1.82, mat('#1f5fae'), x, 2.4, -1.6)));
+  add(g, cyl(0.45, 0.6, 7.5, mat('#e8e6e1'), 12, 3.2, 0, 1.2), cyl(0.47, 0.47, 0.6, mat('#d9413a'), 12, 3.2, 6.3, 1.2));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#bfc3c6')); dome.position.set(-1.6, 0, 1.8); dome.scale.y = 0.7; g.add(dome);
+  add(g, box(4, 0.3, 0.4, M.steel(), 0.4, 2, 0.4));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));

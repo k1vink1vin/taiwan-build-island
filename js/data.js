@@ -641,6 +641,18 @@ const EARLY = [
     desc: '從土城延伸到樹林的捷運，已全面動工，目標 2031 年完工。開工年為概略值。' },
   { id: 'a23', name: '機場捷運延伸 A23 中壢站', cat: 'rail', gov: 'central', county: 'TYN', type: 'metro', line: '#8246af', cab: 'tymrt', underground: true, start: 2023, end: null,
     desc: '機場捷運從 A22 老街溪站再延伸到 A23 中壢站，和桃園鐵路地下化的中壢車站共構，預計 2028 年 7 月完工。開工年為概略值。' },
+
+  // ── 第十八批：對照公開清單（體育場館、電廠、台積電廠區）補上的缺口 ──
+  { id: 'tpe_stadium', name: '臺北田徑場', cat: 'public', gov: 'local', county: 'TPE', type: 'stadium', start: 2007, end: 2009,
+    desc: '可容納約 2 萬人的田徑場，2009 年啟用，是 2009 台北聽障奧運的主場館。開工年為概略值。' },
+  { id: 'hsq_gym', name: '新竹縣體育館', cat: 'public', gov: 'local', county: 'HSQ', type: 'arena', start: 2003, end: 2005,
+    desc: '可容納約 8 千人的室內體育館，2005 年啟用，是職籃球隊的主場。開工年為概略值。' },
+  { id: 'heping_gym', name: '臺北和平籃球館', cat: 'public', gov: 'local', county: 'TPE', type: 'arena', start: 2015, end: 2017,
+    desc: '可容納約 7 千人的籃球館，為 2017 台北世大運興建，2017 年啟用。開工年為概略值。' },
+  { id: 'linkou_power', name: '林口電廠更新改建', cat: 'energy', gov: 'central', county: 'NTP', type: 'powerplant', start: 2014, end: 2018,
+    desc: '拆除舊機組、改建 3 部 800 MW 超超臨界機組，新 1 號機 2016 年 10 月商轉、新 2 號機 2017 年 4 月商轉，新 3 號機約 2018 年底併聯。' },
+  { id: 'fab14', name: '台積電南科 Fab 14', cat: 'tech', gov: 'private', county: 'TNN', type: 'fab', fab: { sign: 'Fab 14' }, start: 2001, end: 2004,
+    desc: '南部科學園區的 12 吋晶圓廠（GIGAFAB），是台積電目前六座超大晶圓廠之一。年份為概略值。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

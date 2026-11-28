@@ -975,7 +975,7 @@ B.mall = (p, g, T) => {
   g.add(sign(text, 4, 0.8, 0, (o.h || 3.6) - 0.45, 1.72));
   add(g, box(2.6, 1.6, 0.6, M.glass(), 0, 0, 1.9), box(3, 0.12, 0.9, M.steel(), 0, 1.6, 2));
   for (const [x, z] of [[-2, -2], [1.6, -1.6], [-0.4, -2.6]]) add(g, box(0.7, 0.5, 0.7, mat('#9aa3a8'), x, o.h || 3.6, z));
-  if (o.roofFerris) ferris(g, T, 0.8, -1.6, 2.4, o.h || 3.6);
+  if (o.roofFerris) ferris(g, T, 0.6, -0.6, 2.1, o.h || 3.6);
   g.add(tree(-3.4, 3.3), tree(3.4, 3.3));
 };
 

@@ -57,7 +57,7 @@ sun.shadow.bias = -0.0004;
 scene.add(sun, sun.target);
 
 // ───────── 海 ─────────
-const seaGeo = new THREE.PlaneGeometry(2000, 2000, 100, 100);
+const seaGeo = new THREE.PlaneGeometry(3600, 3600, 120, 120);
 seaGeo.rotateX(-Math.PI / 2);
 const seaBase = seaGeo.attributes.position.array.slice();
 const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: '#3d8fc4', flatShading: true, roughness: 0.35, metalness: 0.1 }));
@@ -1030,6 +1030,11 @@ counties.forEach(c => { bounds.expandByPoint(c.pos.clone().addScalar(c.R)); boun
 const center = bounds.getCenter(new THREE.Vector2()), size = bounds.getSize(new THREE.Vector2());
 const HOME_T = new THREE.Vector3(center.x + size.x * 0.1, 0, center.y + size.y * 0.08);
 const HOME_P = HOME_T.clone().add(new THREE.Vector3(0, size.y * 1.12, size.y * 0.62));
+// 縮放上限與霧依地圖大小調整，確保看得到整個群島
+const homeDist = HOME_P.distanceTo(HOME_T);
+controls.maxDistance = Math.max(750, homeDist * 1.4);
+camera.far = Math.max(3000, homeDist * 4); camera.updateProjectionMatrix();
+scene.fog.near = homeDist * 0.9; scene.fog.far = homeDist * 2.4;
 controls.target.copy(HOME_T); camera.position.copy(HOME_P);
 
 // ── 平移：鍵盤方向鍵／WASD、畫面上的方向鍵 ──

@@ -1302,6 +1302,30 @@ B.tunnel = (p, g, T) => {
   [[2.6, -2.4], [3.3, -1.2], [1.8, -3.2]].forEach(([x, z]) => g.add(tree(x, z, 1.2)));
 };
 
+// 天空步道：在樹冠之間蜿蜒的高架步道
+B.skywalk = (p, g) => {
+  add(g, lawn(8, 8));
+  for (let i = 0; i < 26; i++) g.add(tree(-3.6 + (i * 1.37) % 7.2, -3.6 + ((i * 2.11) % 7.2), 1.5 + (i % 3) * 0.3, '#3f8a3d'));
+  const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push(new THREE.Vector3(-3.6 + t * 7.2, 2.2 + Math.sin(t * 6) * 0.3, Math.sin(t * Math.PI * 2) * 2.2)); }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const deck = new THREE.Mesh(new THREE.TubeGeometry(curve, 80, 0.32, 4), mat('#e9e4d8')); deck.scale.y = 0.35; deck.position.y = 1.4; g.add(deck);
+  for (let i = 0; i <= 40; i += 4) { const q = pts[i]; add(g, cyl(0.06, 0.08, q.y * 0.35 + 1.4, M.steel(), 6, q.x, 0, q.z)); }
+  add(g, box(1, 2.4, 1, mat('#cfd6da'), -3.4, 0, 0));
+};
+
+// 紙教堂：紙管排成橢圓形的柱廊，外面是玻璃牆
+B.paperdome = (p, g) => {
+  add(g, lawn(8, 8), water(3, 1.6, 2.2, 2.6));
+  for (let i = 0; i < 40; i++) {
+    const a = i / 40 * Math.PI * 2;
+    add(g, cyl(0.12, 0.12, 2.2, mat('#d8c39a'), 8, Math.cos(a) * 2.2, 0, Math.sin(a) * 1.5 - 0.6));
+  }
+  const roof = cyl(2.6, 2.6, 0.12, mat('#f4f1ea', { transparent: true, opacity: 0.85 }), 32, 0, 2.2, -0.6); roof.scale.z = 0.7; g.add(roof);
+  const glassWall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.2, 4), mat('#cfe6ee', { transparent: true, opacity: 0.3, roughness: 0.1 }));
+  glassWall.position.set(0, 1.1, -0.6); g.add(glassWall);
+  [[-3.3, 2.8], [-3.4, -3.2], [3.3, -3.2]].forEach(([x, z]) => g.add(tree(x, z, 1.2)));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));

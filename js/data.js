@@ -530,6 +530,32 @@ const EARLY = [
     desc: '隈研吾設計、北屯十四期重劃區的室內體育館，可容納約 1 萬 5 千人，2024 年 3 月 11 日動工，預計 2030 年完工。' },
   { id: 'fourseasons', name: '元利台北四季酒店', cat: 'commerce', gov: 'private', county: 'TPE', type: 'skytower', start: 2019, end: null,
     desc: '台北 101 正南方的飯店大樓，主體結構完成，預計 2027 年完工。開工年為概略值。' },
+
+  // ── 第十一批：建設較少的縣市 ──
+  { id: 'baguashan', name: '八卦山天空步道', cat: 'landmark', gov: 'local', county: 'CHA', type: 'skywalk', start: 2015, end: 2016,
+    desc: '在八卦山樹冠間的高架步道，一期約 1 公里在 2016 年 7 月啟用，二期延伸約 0.7 公里在 2026 年 2 月完工，旁邊還有天空遊戲場。開工年為概略值。' },
+  { id: 'hc_zoo', name: '新竹市立動物園（再生計畫）', cat: 'public', gov: 'local', county: 'HSZ', type: 'park', park: 'lakes', start: 2017, end: 2019,
+    desc: '台灣原址現存最老的動物園（1936 年創立），2017 年 5 月休園整修，拆掉獸籠改成類棲地，2019 年 12 月 28 日重新開園。' },
+  { id: 'pt_tobacco', name: '屏菸 1936 文化基地', cat: 'public', gov: 'local', county: 'PIF', type: 'cyart', start: 2018, end: 2022,
+    desc: '把屏東菸葉廠舊廠房修復成文化園區，2022 年 2 月 25 日開幕。開工年為概略值。' },
+  { id: 'pt_art', name: '屏東縣立美術館', cat: 'public', gov: 'local', county: 'PIF', type: 'greenlib', start: 2022, end: 2026,
+    desc: '和屏菸 1936 文化基地相鄰，2026 年 3 月 28 日正式啟用。開工年為概略值。' },
+  { id: 'ml_loco', name: '苗栗火車頭園區', cat: 'public', gov: 'local', county: 'MIA', type: 'tcstation', start: 2022, end: 2025,
+    desc: '苗栗火車站旁的鐵道園區，展示經典火車頭和鐵道文物，2025 年 4 月 25 日開幕。開工年為概略值。' },
+  { id: 'km_port', name: '金門港旅運中心', cat: 'transport', gov: 'central', county: 'KIN', type: 'cruise', start: 2019, end: 2026,
+    desc: '水頭碼頭的新客運大樓，樓地板面積約 3.6 萬平方公尺，是舊旅運中心的 3.5 倍，試營運半年後在 2026 年正式啟用。開工年為概略值。' },
+
+  // ── 第十二批 ──
+  { id: 'hinoki', name: '檜意森活村', cat: 'landmark', gov: 'central', county: 'CYI', type: 'oldstreet', start: 2009, end: 2013,
+    desc: '修復 29 棟日治時期的林業木造宿舍，是全台最大的日式建築群，經過四年整建在 2013 年完工。' },
+  { id: 'kano', name: '嘉義市立棒球場・KANO 園區', cat: 'public', gov: 'local', county: 'CYI', type: 'ballpark', start: 2015, end: 2017,
+    desc: '中職現役最老的球場（前身是 1918 年的嘉義公園野球場），旁邊的 KANO 園區在 2017 年開幕；球場修復後 2026 年重新迎來職棒賽。開工年為概略值。' },
+  { id: 'yl_stadium', name: '雲林縣立田徑場', cat: 'public', gov: 'local', county: 'YUN', type: 'stadium', start: 2023, end: 2025,
+    desc: '在雲林高鐵站旁，為了 2025 年全國運動會新建，總造價逾 21 億元、可容納約 1 萬 5 千人，2023 年動工、2025 年 7 月啟用。' },
+  { id: 'paperdome', name: '埔里紙教堂', cat: 'landmark', gov: 'private', county: 'NAN', type: 'paperdome', start: 2006, end: 2008,
+    desc: '坂茂為阪神大地震設計的臨時教堂，2006 年拆解運到台灣，在 921 地震受災的桃米村重建，2008 年完工。' },
+  { id: 'kl_terminal', name: '基隆城際轉運站', cat: 'transport', gov: 'local', county: 'KEE', type: 'convention', start: 2021, end: 2024,
+    desc: '台鐵基隆站旁的國道客運轉運站，總經費約 7.36 億元，2024 年 7 月 1 日正式啟用。開工年為概略值。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

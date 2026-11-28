@@ -1,5 +1,6 @@
 // 建設的 3D 模型。每個模型的占地大約是 8×8（x、z 介於 -4 到 4），從 y=0 往上蓋。
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ───────── 材質與小工具 ─────────
 const matCache = new Map();
@@ -115,6 +116,86 @@ export function train({ body = '#eef1f3', stripe = '#e3002c', cars = 3, len = 1.
   return g;
 }
 
+// ───────── 有車頭的列車 ─────────
+// 每種車款的配色：body 車身、mask 車頭面罩、stripe 色帶、slope 車頭斜度、round 圓弧車頭
+export const CAB = {
+  tpe:      { body: '#e7ebee', mask: '#20262b', slope: 0.38 },                 // 台北捷運（C381 等）
+  circular: { body: '#f5f5f2', mask: '#f2c400', stripe: '#f2c400', slope: 0.55 }, // 環狀線
+  tymrt:    { body: '#eef0f4', mask: '#5a2d91', stripe: '#1f6fb2', slope: 0.5 },  // 機場捷運
+  tc:       { body: '#f3f5f2', mask: '#6fb33a', stripe: '#6fb33a', slope: 0.6, round: true }, // 台中綠線
+  kh:       { body: '#eceff1', mask: '#2b2f33', stripe: '#e2231a', slope: 0.32 }, // 高雄捷運
+  sanying:  { body: '#eef3f6', mask: '#2f87b8', stripe: '#77c4e0', slope: 0.5 },  // 三鶯線
+  tram:     { body: '#f4f6f6', mask: '#2b3238', slope: 0.7, round: true, tall: true }, // 輕軌電車
+  tra:      { body: '#f2f2f0', mask: '#2b2f33', stripe: '#f08c1a', slope: 0.45 }, // 台鐵電聯車
+};
+// 一節車頭車廂（車頭朝 +x）
+export function cabCar(style, { len = 1.6, w = 0.6, h = 0.62, stripe } = {}) {
+  const st = typeof style === 'string' ? CAB[style] : style;
+  const sc = stripe || st.stripe || '#e3002c';
+  const g = new THREE.Group();
+  const s = st.slope * h, x0 = -len / 2, x1 = len / 2;
+  // 側面輪廓：底部往前、擋風玻璃往後斜
+  const prof = st.round
+    ? [[x0, 0], [x1 - 0.05, 0], [x1 + s * 0.45, h * 0.12], [x1 + s * 0.55, h * 0.4], [x1 + s * 0.35, h * 0.75], [x1 - 0.05, h * 0.98], [x0, h]]
+    : [[x0, 0], [x1, 0], [x1 + s * 0.5, h * 0.16], [x1 + s * 0.45, h * 0.5], [x1 - s * 0.2, h], [x0, h]];
+  const body = extrude(prof, w, mat(st.body), { curveSegments: 6 });
+  body.position.z = -w / 2; g.add(body);
+  // 車頭面罩與擋風玻璃
+  const seg = (a, b, thick, m, zw) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(L, thick, zw), m);
+    mesh.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0); mesh.rotation.z = Math.atan2(dy, dx);
+    g.add(mesh); return mesh;
+  };
+  const n = prof.length;
+  const nose = prof.slice(2, n - 1);
+  for (let i = 0; i < nose.length - 1; i++) {
+    const a = nose[i], b = nose[i + 1];
+    const isGlass = st.tall ? i >= 1 : i === nose.length - 2;
+    seg(a, b, 0.03, isGlass ? mat('#1f2a33', { roughness: 0.05, metalness: 0.6 }) : mat(st.mask), w * (isGlass ? 0.86 : 1.02)).translateY(0.012);
+  }
+  // 頭燈與終點站顯示
+  const lowA = prof[2], lowB = prof[3];
+  for (const z of [-w * 0.32, w * 0.32]) {
+    const l = box(0.04, 0.05, 0.1, mat('#fffbe6', { emissive: '#fff2b0', emissiveIntensity: 0.9 }), (lowA[0] + lowB[0]) / 2 + 0.015, (lowA[1] + lowB[1]) / 2 - 0.03, z);
+    g.add(l);
+  }
+  const top = prof[n - 2];
+  g.add(box(0.03, 0.05, w * 0.4, mat('#ffb347', { emissive: '#ff8c1a', emissiveIntensity: 0.8 }), top[0] + 0.02, top[1] - 0.09, 0));
+  // 側窗與色帶
+  g.add(box(len * 0.92, h * 0.24, w + 0.02, M.darkGlass(), -0.02, h * 0.5, 0));
+  g.add(box(len, h * 0.1, w + 0.015, mat(sc), 0, h * 0.2, 0));
+  for (let x = x0 + 0.35; x < x1 - 0.2; x += 0.55) g.add(box(0.2, h * 0.7, w + 0.025, mat('#c9cfd4'), x, 0.04, 0)); // 車門
+  return g;
+}
+// 中間車廂（沒有車頭）
+export function plainCar(style, { len = 1.6, w = 0.6, h = 0.62, stripe } = {}) {
+  const st = typeof style === 'string' ? CAB[style] : style;
+  const c = new THREE.Group();
+  c.add(box(len, h, w, mat(st.body)), box(len * 0.92, h * 0.24, w + 0.02, M.darkGlass(), 0, h * 0.5, 0), box(len, h * 0.1, w + 0.015, mat(stripe || st.stripe || '#e3002c'), 0, h * 0.2, 0));
+  for (let xx = -len / 2 + 0.35; xx < len / 2 - 0.2; xx += 0.55) c.add(box(0.2, h * 0.7, w + 0.025, mat('#c9cfd4'), xx, 0.04, 0));
+  return c;
+}
+// 一整列：兩端車頭、中間車廂，沿 x 軸置中
+export function cabTrain(style, { cars = 3, len = 1.6, w = 0.6, h = 0.62, stripe } = {}) {
+  const st = typeof style === 'string' ? CAB[style] : style;
+  const g = new THREE.Group();
+  const gap = 0.06, total = cars * len + (cars - 1) * gap;
+  for (let i = 0; i < cars; i++) {
+    const x = -total / 2 + len / 2 + i * (len + gap);
+    let c;
+    if (i === 0 || i === cars - 1) { c = cabCar(st, { len, w, h, stripe }); if (i === 0) c.rotation.y = Math.PI; }
+    else {
+      c = new THREE.Group();
+      c.add(box(len, h, w, mat(st.body)), box(len * 0.92, h * 0.24, w + 0.02, M.darkGlass(), 0, h * 0.5, 0), box(len, h * 0.1, w + 0.015, mat(stripe || st.stripe || '#e3002c'), 0, h * 0.2, 0));
+      for (let xx = -len / 2 + 0.35; xx < len / 2 - 0.2; xx += 0.55) c.add(box(0.2, h * 0.7, w + 0.025, mat('#c9cfd4'), xx, 0.04, 0));
+    }
+    c.position.x = x; g.add(c);
+  }
+  if (cars === 1) { const c = g.children[0]; c.rotation.y = 0; }
+  return g;
+}
+
 // 高架橋：沿 x 軸，長度 L，高度 H
 function viaduct(L, H, w = 1.3, z = 0, m = M.concrete()) {
   const g = new THREE.Group();
@@ -146,8 +227,10 @@ B.metro = (p, g, T) => {
     g.add(plaza(8, 8, 0, 0, '#d8d2c6'));
     // 剖面：地下的隧道用玻璃蓋著，看得到列車
     add(g, box(8, 0.06, 1.6, mat('#2a2e33'), 0, -0.02, 1.6), box(8, 0.03, 1.6, mat('#9fd0e6', { transparent: true, opacity: 0.35 }), 0, 0.05, 1.6));
-    const t = train({ stripe: lc, cars: 4, len: 1.4, h: 0.5, w: 0.55 }); t.position.set(0, -0.48, 1.6); t.scale.y = 0.9; g.add(t);
+    const t = cabTrain(p.cab || 'tpe', { cars: 4, len: 1.4, h: 0.5, w: 0.55, stripe: lc }); t.position.set(0, -0.5, 1.6); g.add(t);
     T.push(loopX(t, 6, 1.6, p.start, 4));
+    // 月台上展示的車頭
+    const show = cabCar(p.cab || 'tpe', { len: 1.8, w: 0.75, h: 0.8, stripe: lc }); show.position.set(-0.6, 0.03, -0.2); show.rotation.y = -0.5; g.add(show);
     // 出入口：玻璃雨遮 + 線色招牌
     [[-2.4, -1.4], [2, -2.2]].forEach(([x, z]) => {
       add(g, box(1.6, 0.9, 1.1, M.glass(), x, 0, z), box(1.8, 0.1, 1.3, M.steel(), x, 0.9, z), box(0.5, 0.5, 0.06, mat(lc), x - 0.5, 1, z + 0.62));
@@ -160,8 +243,9 @@ B.metro = (p, g, T) => {
   // 高架捷運
   g.add(viaduct(8, 2.3, 1.4, 1.5));
   g.add(rails(8, 1.5, 2.6, 0.5));
-  const t = train({ stripe: lc, cars: 3, len: 1.5, round: true }); t.position.set(0, 2.62, 1.5); g.add(t);
-  T.push(loopX(t, 6, 1.8, p.lat * 10, 4.2));
+  const t = cabTrain(p.cab || 'tpe', { cars: 3, len: 1.5, stripe: lc }); t.position.set(0, 2.62, 1.5); g.add(t);
+  // 列車進站、停一下、再開走
+  T.push(tt => { const k = (tt * 0.12 + p.start * 0.37) % 1; t.position.x = k < 0.4 ? -9 + k / 0.4 * 9 : k < 0.6 ? 0 : (k - 0.6) / 0.4 * 9; t.visible = Math.abs(t.position.x) < 4.6; });
   // 高架車站：跨在軌道上
   add(g, box(3.6, 1.2, 2.2, M.glass(), 0, 2.4, 1.5));
   const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.9, 16, 1, false, 0, Math.PI), M.steel());
@@ -187,7 +271,7 @@ B.lrt = (p, g, T) => {
     g.add(lines([[[-4, H + 1.4, 1.2], [4, H + 1.4, 1.2]]], '#333'));
   }
   // 低地板電車：五節、圓角
-  const tram = train({ body: p.nowire ? '#f4f6f6' : lc, stripe: p.nowire ? lc : '#ffffff', cars: 5, len: 0.9, w: 0.62, h: 0.55, nose: true });
+  const tram = cabTrain({ ...CAB.tram, body: p.nowire ? '#f4f6f6' : lc, mask: p.nowire ? lc : '#2b3238', stripe: p.nowire ? lc : '#ffffff' }, { cars: 5, len: 0.9, w: 0.62, h: 0.6 });
   tram.position.set(0, H + 0.08, 1.2); g.add(tram);
   T.push(shuttle(tram, 'x', 1.6, 0.45, p.lon));
   // 月台和雨遮
@@ -325,7 +409,7 @@ B.danjiang = (p, g, T) => {
     pr.push([top, [0, deckY + 0.2, 0.8 - 0.4 - k * 0.36]], [top, [0, deckY + 0.2, 0.8 + 0.4 + k * 0.32]]);
   }
   g.add(lines(pr, '#e8e8e8'));
-  const tram = train({ body: '#3fa9c9', stripe: '#ffffff', cars: 3, len: 0.7, w: 0.34, h: 0.36, nose: true });
+  const tram = cabTrain({ ...CAB.tram, body: '#3fa9c9', stripe: '#ffffff' }, { cars: 3, len: 0.7, w: 0.34, h: 0.36 });
   tram.rotation.y = Math.PI / 2; tram.position.set(0.45, deckY + 0.2, 0); g.add(tram);
   T.push(shuttle(tram, 'z', 3, 0.35));
   const c = car('#d9413a'); c.rotation.y = Math.PI / 2; c.position.set(-0.35, deckY + 0.18, 0); g.add(c);
@@ -399,7 +483,7 @@ B.tcstation = (p, g, T) => {
     arc.rotation.y = Math.PI / 2; arc.position.set(i, 2.3, 1.9); g.add(arc);
   }
   add(g, box(8, 0.06, 2.6, mat('#eef0f0', { transparent: true, opacity: 0.6 }), 0, 3.55, 1.9));
-  const t = train({ body: '#f2f2f2', stripe: '#d9282f', cars: 4, len: 1.4, w: 0.55, h: 0.55 }); t.position.set(0, 2.35, 1.4); g.add(t);
+  const t = cabTrain('tra', { cars: 4, len: 1.4, w: 0.55, h: 0.55, stripe: '#d9282f' }); t.position.set(0, 2.35, 1.4); g.add(t);
   T.push(loopX(t, 7, 1.6, 0, 4.4));
   // 紅磚舊站（文藝復興式，中央鐘塔）
   const old = new THREE.Group();
@@ -486,9 +570,20 @@ B.xiangshan = (p, g) => {
 
 // 嘉義鐵路高架化（施工中的高架橋，舊鐵道還在地面）
 B.elevated = (p, g, T) => {
+  if (p.end) {
+    // 完成的高架鐵路：高架橋＋車站＋列車
+    g.add(viaduct(8, 2.2, 2, 0.6, M.concrete()));
+    g.add(rails(8, 0.15, 2.5, 0.4), rails(8, 1.05, 2.5, 0.4));
+    const t = cabTrain('tra', { cars: 4, len: 1.5, w: 0.55, h: 0.55 }); t.position.set(0, 2.55, 0.15); g.add(t);
+    T.push(loopX(t, 7, 1.8, p.start, 4.6));
+    add(g, box(3.6, 1.4, 1.8, M.glass(), 0, 2.5, 2.2), box(4, 0.2, 2.2, M.white(), 0, 3.9, 2.2), box(3.6, 2.5, 1.6, mat('#e6e1d6'), 0, 0, 2.3));
+    add(g, box(8, 0.04, 2, M.grass(), 0, 0, -2.4));
+    [-3, -1.5, 0, 1.5, 3].forEach(x => g.add(tree(x, -2.4, 0.9)));
+    return;
+  }
   add(g, box(8, 0.05, 1, mat('#8a8070'), 0, 0, -1.4));
   g.add(rails(8, -1.4, 0.05, 0.4));
-  const t = train({ body: '#f2f2f2', stripe: '#1f4f99', cars: 3, len: 1.4, w: 0.55, h: 0.55 }); t.position.set(0, 0.08, -1.4); g.add(t);
+  const t = cabTrain('tra', { cars: 3, len: 1.4, w: 0.55, h: 0.55, stripe: '#1f4f99' }); t.position.set(0, 0.08, -1.4); g.add(t);
   T.push(loopX(t, 7, 1.4, 2, 4.4));
   for (let x = -3.4; x <= 3.4; x += 1.7) add(g, box(0.45, 2, 0.6, M.concrete(), x, 0, 1.4), box(0.9, 0.25, 1.8, M.concrete(), x, 2, 1.4));
   add(g, box(5.1, 0.35, 1.8, M.concrete(), -0.85, 2.25, 1.4));
@@ -803,6 +898,260 @@ B.kinmenbridge = (p, g, T) => {
   [[-3.4, -2.6], [3.4, 2.6]].forEach(([x, z]) => { add(g, box(1, 0.6, 0.8, M.brick(), x, 0, z)); const r = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.4, 4), mat('#9c3b2a')); r.rotation.y = Math.PI / 4; r.scale.z = 0.8; r.position.set(x, 0.8, z); g.add(r); });
 };
 
+// ───────── 商場、商辦、科技廠房 ─────────
+function signTex(text, bg = '#ffffff', fg = '#1f2a33') {
+  const key = 'sign' + text + bg + fg;
+  if (matCache.has(key)) return matCache.get(key);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 128);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let size = 84; g.font = `900 ${size}px "Noto Sans TC", sans-serif`;
+  while (g.measureText(text).width > 470 && size > 30) { size -= 4; g.font = `900 ${size}px "Noto Sans TC", sans-serif`; }
+  g.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
+  matCache.set(key, m);
+  return m;
+}
+function sign(text, w, h, x, y, z, ry = 0, bg, fg) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), signTex(text, bg, fg));
+  m.position.set(x, y, z); m.rotation.y = ry; return m;
+}
+function parking(g, x, z, w, d, n = 6) {
+  add(g, box(w, 0.03, d, M.asphalt(), x, 0, z));
+  const cols = ['#d9413a', '#eeeeee', '#2e86ab', '#333333', '#f2c14e', '#9aa3a8'];
+  for (let i = 0; i < n; i++) { const c = car(cols[i % 6]); c.rotation.y = Math.PI / 2; c.position.set(x - w / 2 + 0.5 + (i % Math.ceil(n / 2)) * (w - 1) / Math.max(1, Math.ceil(n / 2) - 1), 0.03, z + (i < n / 2 ? -d / 4 : d / 4)); g.add(c); }
+}
+function ferris(g, T, x, z, r = 2.2) {
+  const wheel = new THREE.Group();
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 6, 32), M.white()));
+  const cabins = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2;
+    const sp = box(0.03, r, 0.03, M.white()); sp.position.set(0, 0, 0); sp.geometry = new THREE.BoxGeometry(0.03, r, 0.03).translate(0, r / 2, 0); sp.rotation.z = a; wheel.add(sp);
+    const cab = box(0.28, 0.28, 0.28, mat(['#e94f64', '#f6c344', '#4fb0e0', '#7fc8a9'][i % 4])); wheel.add(cab); cabins.push({ cab, a });
+  }
+  wheel.position.set(x, r + 0.5, z);
+  g.add(wheel);
+  add(g, box(0.12, r + 0.6, 0.12, M.white(), x, 0, z - 0.25), box(0.12, r + 0.6, 0.12, M.white(), x, 0, z + 0.25));
+  T.push(t => { const rot = t * 0.15; cabins.forEach(o => { const a = o.a + rot; o.cab.position.set(Math.cos(a) * r, Math.sin(a) * r - 0.2, 0); }); });
+}
+
+B.mall = (p, g, T) => {
+  const o = p.mall || {}, col = o.color || '#d8d2c4', text = o.sign || p.name;
+  const stone = facadeMat(col, '#71808a', 8, 3, 0.22);
+  if (o.style === 'outlet') {
+    // 低矮的街區式 Outlet：斜屋頂的小棟建築圍出步行街
+    add(g, plaza(8, 8, 0, 0, '#e3dccd'));
+    [[-2.6, -2.2, 2.4], [0.2, -2.6, 2.6], [2.8, -2, 2], [-2.8, 0.6, 2], [2.8, 0.8, 2.2]].forEach(([x, z, w], i) => {
+      add(g, box(w, 1.3, 1.8, facadeMat(i % 2 ? col : '#f6f2ea', '#5f7c90', 5, 2, 0.2), x, 0, z));
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.25, 0.7, 4, 1), mat(i % 2 ? '#7d8a8e' : '#a5543e'));
+      r.rotation.y = Math.PI / 4; r.scale.set(w / 1.7, 1, 1.8 / 1.7); r.position.set(x, 1.65, z); r.castShadow = true; g.add(r);
+    });
+    add(g, box(1, 3.2, 1, M.white(), 0, 0, 0.4)); g.add(sign(text, 1.8, 0.45, 0, 2.7, 0.92, 0, '#1f2a33', '#ffffff'));
+    parking(g, 0, 3.1, 7.6, 1.6, 8);
+    if (o.ferris) ferris(g, T, -2.6, 2.2, 1.8);
+    [[-1.2, -0.6], [1.4, -0.4], [-0.2, 1.6]].forEach(([x, z]) => g.add(tree(x, z, 0.8)));
+    return;
+  }
+  if (o.style === 'lifestyle') {
+    // 大型購物中心：退縮的平台、屋頂花園、玻璃中庭
+    add(g, plaza(8, 8));
+    add(g, box(7, 1.6, 5.6, stone, 0, 0, -0.6), box(5.6, 1.4, 4.4, stone, -0.4, 1.6, -0.9), box(4, 1.2, 3, stone, -0.8, 3, -1.2));
+    add(g, box(5.4, 0.06, 1, M.grass(), -0.4, 3.02, 1.05), box(3.8, 0.06, 0.8, M.grass(), -0.8, 4.22, 0.4));
+    const at = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3.2, 16, 1, false, 0, Math.PI), M.glass()); at.position.set(1.8, 1.6, 2.2); at.rotation.y = -Math.PI / 2; g.add(at);
+    g.add(sign(text, 3.2, 0.8, -0.8, 2.1, 2.22));
+    for (const x of [-3, -2, -1, 0]) g.add(tree(x, 3.4, 0.9));
+    if (o.ferris) ferris(g, T, 3, -2.4, 2);
+    return;
+  }
+  // 百貨公司：方正量體＋招牌＋玻璃入口
+  add(g, plaza(8, 8));
+  add(g, box(6.4, o.h || 3.6, 5, stone, 0, 0, -0.8));
+  add(g, box(6.5, 0.9, 5.1, mat(col), 0, (o.h || 3.6) - 0.9, -0.8));
+  g.add(sign(text, 4, 0.8, 0, (o.h || 3.6) - 0.45, 1.72));
+  add(g, box(2.6, 1.6, 0.6, M.glass(), 0, 0, 1.9), box(3, 0.12, 0.9, M.steel(), 0, 1.6, 2));
+  for (const [x, z] of [[-2, -2], [1.6, -1.6], [-0.4, -2.6]]) add(g, box(0.7, 0.5, 0.7, mat('#9aa3a8'), x, o.h || 3.6, z));
+  g.add(tree(-3.4, 3.3), tree(3.4, 3.3));
+};
+
+B.fab = (p, g, T) => {
+  const o = p.fab || {}, small = o.small;
+  add(g, plaza(8, 8, 0, 0, '#d7d6d0'));
+  const L = small ? 4.6 : 6.8, H = small ? 1.8 : 2.4;
+  // 無塵室主廠房：白色長方體＋藍色色帶
+  add(g, box(L, H, 3, mat('#eef0f1'), 0, 0, -1.4));
+  add(g, box(L + 0.02, 0.25, 3.02, mat('#1f5fae'), 0, H - 0.6, -1.4));
+  // 屋頂設備
+  for (let i = 0; i < (small ? 6 : 10); i++) add(g, box(0.5, 0.35, 0.5, mat('#b9bec2'), -L / 2 + 0.5 + i * (L - 1) / (small ? 5 : 9), H, -1.4 + (i % 2 ? 0.7 : -0.7)));
+  for (let i = 0; i < 3; i++) add(g, cyl(0.12, 0.12, 1.2, mat('#d8dcdf'), 8, -L / 2 + 0.8 + i * 0.6, H, -2.6));
+  // 辦公棟、冷卻水塔、氣體槽
+  add(g, box(2.2, 1.6, 1.4, facadeMat('#dfe5ea', '#4d7fa6', 6, 4, 0.12), -2.4, 0, 1.4));
+  g.add(sign(o.sign || 'TSMC', 1.8, 0.45, -2.4, 1.2, 2.11, 0, '#c8102e', '#ffffff'));
+  for (let i = 0; i < 3; i++) add(g, cyl(0.45, 0.55, 0.9, mat('#c3c8cc'), 10, 0.4 + i * 1.1, 0, 1.4));
+  for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), M.steel()); s.position.set(3.2, 0.5 + i * 0, 0.8 + i * 1.2); g.add(s); }
+  parking(g, 0, 3.3, 7.6, 1.2, 6);
+};
+
+B.datacenter = (p, g) => {
+  add(g, plaza(8, 8, 0, 0, '#d4d3cd'));
+  add(g, box(6.6, 1.6, 2.4, mat('#cfd3d6'), 0, 0, -1.8), box(6.6, 1.6, 2.4, mat('#c7cbcf'), 0, 0, 1));
+  for (let i = 0; i < 8; i++) for (const z of [-1.8, 1]) add(g, cyl(0.28, 0.28, 0.25, mat('#8e979e'), 10, -2.8 + i * 0.8, 1.6, z));
+  add(g, box(1.6, 1.2, 1.2, M.glass(), -2.4, 0, 3.1));
+  g.add(sign('Google', 1.6, 0.4, -2.4, 0.9, 3.71, 0, '#ffffff', '#4285f4'));
+  for (let i = 0; i < 4; i++) add(g, cyl(0.06, 0.06, 3, M.steel(), 6, 3.4, 0, -3 + i * 0.6));
+};
+
+B.park = (p, g, T) => {
+  add(g, lawn(8, 8));
+  if (p.park === 'dome') {
+    // 花博：玻璃溫室圓頂與展館
+    const d = new THREE.Mesh(new THREE.SphereGeometry(2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#bfe3ec', { transparent: true, opacity: 0.65, roughness: 0.1 }));
+    d.position.set(-1.2, 0, -1); g.add(d);
+    g.add(new THREE.LineSegments(new THREE.EdgesGeometry(d.geometry, 1), new THREE.LineBasicMaterial({ color: '#ffffff' })).translateX(-1.2).translateZ(-1));
+    add(g, box(2.6, 1.2, 2, mat('#e9e2d0'), 2, 0, -2.2));
+  } else if (p.park === 'flora') {
+    const cols = ['#e94f64', '#f6c344', '#f08cae', '#b48ee0', '#ffffff'];
+    for (let i = 0; i < 6; i++) add(g, box(1.1, 0.12, 5, mat(cols[i % 5]), -3 + i * 1.2, 0, 0.6));
+    const pav = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.6, 6), mat('#8b5e3c')); pav.position.set(2.4, 1.6, -2.6); g.add(pav);
+    for (const x of [1.4, 3.4]) add(g, cyl(0.08, 0.08, 1.2, mat('#8b5e3c'), 5, x, 0, -2.6));
+  } else {
+    // 中央公園：大草坪、湖、跑道遺跡
+    add(g, box(7.6, 0.05, 0.9, mat('#bdb8a8'), 0, 0, -2.8));
+    const lake = new THREE.Mesh(new THREE.CircleGeometry(1.6, 20), M.water()); lake.rotation.x = -Math.PI / 2; lake.scale.x = 1.5; lake.position.set(-1, 0.06, 0.8); g.add(lake);
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.grass()); hill.scale.y = 0.5; hill.position.set(2.2, 0, 1); g.add(hill);
+  }
+  [[-3.3, 3.2], [-1.6, 3.4], [0.4, 3.3], [2.4, 3.3], [3.4, 2], [3.4, -0.5]].forEach(([x, z]) => g.add(tree(x, z, 1.2)));
+};
+
+B.amusement = (p, g, T) => {
+  add(g, plaza(8, 8, 0, 0, '#e6dfcf'));
+  ferris(g, T, -2, -1.4, 2.4);
+  // 雲霄飛車
+  const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2; pts.push(new THREE.Vector3(1.8 + Math.cos(a) * 1.6, 0.9 + Math.sin(a * 2) * 0.6 + 0.6, 1.4 + Math.sin(a) * 1.2)); }
+  const track = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 80, 0.07, 5, true), mat('#e94f64')); g.add(track);
+  for (let i = 0; i < 40; i += 5) add(g, cyl(0.04, 0.04, pts[i].y, M.white(), 4, pts[i].x, 0, pts[i].z));
+  // 旋轉木馬
+  add(g, cyl(0.9, 0.9, 0.2, mat('#f6c344'), 12, 1.8, 0, -2.2));
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1, 0.6, 12), mat('#e94f64')); roof.position.set(1.8, 1.3, -2.2); g.add(roof);
+  add(g, cyl(0.06, 0.06, 1, M.white(), 6, 1.8, 0.2, -2.2));
+};
+
+B.village = (p, g) => {
+  add(g, lawn(8, 8));
+  [[-2.4, -2.2, 4.2], [0.4, -2.4, 5], [2.8, -1.6, 3.6], [-2.6, 1, 3.4], [1.2, 1.4, 4.4]].forEach(([x, z, h]) => {
+    add(g, box(1.8, h, 1.6, facadeMat('#efe9dd', '#6c8aa0', 4, 8, 0.2), x, 0, z));
+    for (let y = 0.6; y < h; y += 0.6) add(g, box(1.84, 0.05, 1.7, M.white(), x, y, z));
+  });
+  [[-0.8, 3.2], [1.2, 3.4], [3.2, 3]].forEach(([x, z]) => g.add(tree(x, z)));
+};
+
+B.chimei = (p, g) => {
+  add(g, water(8.2, 2.4, 0, 2.9), lawn(8, 5.6, 0, -1.2));
+  const m = mat('#f6f3ec');
+  add(g, box(3.4, 2, 2.4, m, 0, 0, -2), box(1.8, 1.5, 2, m, -2.5, 0, -2), box(1.8, 1.5, 2, m, 2.5, 0, -2));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#dfe5e1')); dome.position.set(0, 2.5, -2); g.add(dome);
+  add(g, cyl(1, 1, 0.5, m, 16, 0, 2, -2));
+  const ped = extrude([[-1.4, 0], [1.4, 0], [0, 0.6]], 0.3, m); ped.position.set(0, 1.9, -0.75); g.add(ped);
+  for (let x = -1.2; x <= 1.2; x += 0.48) add(g, cyl(0.1, 0.1, 1.9, m, 8, x, 0, -0.6));
+  // 阿波羅噴泉與橋
+  add(g, cyl(0.7, 0.8, 0.3, m, 12, 0, 0, 1), cyl(0.1, 0.1, 0.9, m, 6, 0, 0.3, 1));
+  add(g, box(1, 0.25, 2.6, m, 0, 0.1, 2.9));
+  [[-3.4, 0.8], [3.4, 0.8], [-3.4, -0.6], [3.4, -0.6]].forEach(([x, z]) => g.add(tree(x, z, 0.9, '#3f7f3f')));
+};
+
+B.hayashi = (p, g) => {
+  add(g, plaza(8, 8));
+  const m = facadeMat('#e8dcc2', '#5a6b73', 6, 5, 0.22);
+  add(g, box(4.4, 3.6, 3.4, m, -0.4, 0, -0.6));
+  const corner = cyl(1, 1, 3.6, m, 16, 1.8, 0, 1.1); corner.scale.set(1, 1, 1); g.add(corner);
+  for (let y = 0.72; y < 3.6; y += 0.72) add(g, box(4.46, 0.06, 3.46, mat('#cdbb98'), -0.4, y, -0.6));
+  add(g, box(4.5, 0.2, 3.5, mat('#cdbb98'), -0.4, 3.6, -0.6));
+  // 頂樓神社
+  add(g, box(0.8, 0.5, 0.6, mat('#8b5e3c'), -1.4, 3.8, -1.2));
+  const r = new THREE.Mesh(new THREE.ConeGeometry(0.65, 0.35, 4), mat('#4b5257')); r.rotation.y = Math.PI / 4; r.position.set(-1.4, 4.45, -1.2); g.add(r);
+  add(g, box(0.06, 0.6, 0.06, mat('#c8102e'), -0.7, 3.8, -0.6), box(0.06, 0.6, 0.06, mat('#c8102e'), -0.2, 3.8, -0.6), box(0.7, 0.06, 0.08, mat('#c8102e'), -0.45, 4.35, -0.6));
+  g.add(sign('ハヤシ', 1.4, 0.35, 1.8, 3.2, 2.11, 0, '#8b1e1e', '#f6e7c8'));
+};
+
+B.beimen = (p, g) => {
+  add(g, plaza(8, 8, 0, 0, '#d6cfc0'));
+  add(g, box(3.6, 1.8, 2.6, mat('#9c8f7c'), 0, 0, 0));
+  const arch = new THREE.Mesh(new THREE.CircleGeometry(0.55, 12, 0, Math.PI), M.dark()); arch.position.set(0, 0.9, 1.31); g.add(arch);
+  g.add(box(1.1, 0.9, 0.02, M.dark(), 0, 0, 1.31));
+  add(g, box(2.4, 1, 1.6, mat('#a1453a'), 0, 1.8, 0));
+  const roof = extrude([[-1.8, 0], [1.8, 0], [1.2, 0.8], [-1.2, 0.8]], 2.2, mat('#3f4448')); roof.position.set(0, 2.8, -1.1); g.add(roof);
+  add(g, box(8, 0.03, 1.4, M.asphalt(), 0, 0, -3.2), box(1.4, 0.03, 8, M.asphalt(), 3.3, 0, 0));
+};
+
+B.twintower = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(7, 1.8, 6, facadeMat('#d8dde0', '#4f6f86', 10, 3, 0.12), 0, 0, -0.4));
+  const skin = facadeMat('#cfd8de', '#3f6a8a', 4, 26, 0.1);
+  add(g, box(2.2, 11, 2.2, skin, -1.8, 1.8, -1.4), box(2, 9, 2, skin, 1.9, 1.8, 0.4));
+  add(g, cyl(0.05, 0.08, 1.6, M.steel(), 6, -1.8, 12.8, -1.4));
+};
+
+B.ring = (p, g) => {
+  add(g, lawn(8, 8));
+  // 環形主體架在柱子上，中間是花園
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.7, 6, 32), mat('#d8e6ea', { roughness: 0.1, metalness: 0.4 }));
+  ring.rotation.x = Math.PI / 2; ring.scale.z = 0.9; ring.position.y = 2.2; ring.castShadow = true; g.add(ring);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; add(g, cyl(0.1, 0.1, 1.6, M.white(), 6, Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6)); }
+  for (let i = 0; i < 5; i++) g.add(tree(Math.cos(i * 1.3) * 1, Math.sin(i * 1.3) * 1, 1.1));
+  g.add(sign('NVIDIA', 1.8, 0.4, 0, 0.5, 3.6, 0, '#76b900', '#ffffff'));
+};
+
+B.ntplib = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(5.4, 4, 4, facadeMat('#e9ecee', '#6f9bb5', 10, 8, 0.1), 0, 0, -0.8));
+  const r = box(5.8, 0.25, 4.4, M.white(), 0, 4, -0.8); r.rotation.x = 0.08; g.add(r);
+  add(g, box(2.2, 1.4, 0.6, M.glass(), 0, 0, 1.5));
+  g.add(tree(-3.3, 3.2), tree(3.3, 3.2), tree(0, 3.4));
+};
+
+B.tnlib = (p, g) => {
+  add(g, plaza(8, 8));
+  // 倒階梯量體＋直向木格柵
+  [[0, 0, 4.4, 1.1, 3.4], [0, 1.1, 5.2, 1.1, 4], [0, 2.2, 6, 1.1, 4.6]].forEach(([x, y, w, h, d]) => {
+    add(g, box(w, h, d, M.darkGlass(), x, y, -0.6));
+    for (let k = -w / 2 + 0.1; k <= w / 2; k += 0.22) add(g, box(0.07, h, 0.07, mat('#b07a45'), k, y, -0.6 + d / 2 + 0.04));
+  });
+  add(g, box(6.1, 0.12, 4.7, M.white(), 0, 3.3, -0.6));
+  g.add(tree(-3.3, 3.3), tree(3.3, 3.3));
+};
+
+B.cyart = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(4, 1.8, 2.6, M.brick(), -1.2, 0, -1));
+  for (let x = -2.8; x <= 0.4; x += 0.55) add(g, box(0.28, 0.8, 0.02, mat('#e8e0cf'), x, 0.5, 0.31));
+  add(g, box(2.4, 2.4, 2.2, mat('#cfe6ee', { transparent: true, opacity: 0.75, roughness: 0.1 }), 2.1, 0, -0.6));
+  g.add(tree(-3.2, 2.6), tree(0, 2.8), tree(2.8, 2.8));
+};
+
+B.aquarium = (p, g) => {
+  add(g, plaza(8, 8));
+  // 曲面深色玻璃量體，表面有波浪紋
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 3, 32, 1, false, -Math.PI * 0.6, Math.PI * 1.2), mat('#1d4f73', { roughness: 0.08, metalness: 0.6 }));
+  body.position.set(0, 1.5, -1); body.scale.z = 0.7; body.castShadow = true; g.add(body);
+  const cap = cyl(3.05, 3.05, 0.15, M.white(), 32, 0, 3, -1); cap.scale.z = 0.7; g.add(cap);
+  for (let y = 0.6; y < 3; y += 0.6) { const w = new THREE.Mesh(new THREE.TorusGeometry(3.02, 0.03, 4, 40, Math.PI * 1.2), mat('#7fd0f0', { emissive: '#2c7ea8', emissiveIntensity: 0.4 })); w.rotation.set(Math.PI / 2, 0, -Math.PI * 0.6 + Math.PI / 2); w.scale.y = 0.7; w.position.set(0, y, -1); g.add(w); }
+  g.add(sign('Xpark', 1.8, 0.45, 0, 1.4, 1.15, 0, '#0c2d48', '#7fe0ff'));
+};
+
+B.trench = (p, g, T) => {
+  add(g, plaza(8, 8, 0, 0, '#d8d2c6'));
+  add(g, box(8, 0.04, 2, mat('#7a6a55'), 0, -0.01, 0.6));
+  add(g, box(8, 0.5, 0.15, M.concrete(), 0, -0.5, -0.35), box(8, 0.5, 0.15, M.concrete(), 0, -0.5, 1.55));
+  for (let x = -3.5; x <= 3.5; x += 1) add(g, box(0.08, 0.08, 2, mat('#e09a1a'), x, 0, 0.6));
+  add(g, box(8, 0.05, 1, mat('#8a8070'), 0, 0, -1.9));
+  g.add(rails(8, -1.9, 0.05, 0.4));
+  const t = cabTrain('tra', { cars: 3, len: 1.4, w: 0.55, h: 0.55 }); t.position.set(0, 0.08, -1.9); g.add(t);
+  T.push(loopX(t, 7, 1.4, 1, 4.4));
+  add(g, box(3.2, 1.4, 1.4, mat('#ece6d8'), -1.6, 0, -3.2), box(3.4, 0.12, 1.6, mat('#a5543e'), -1.6, 1.4, -3.2));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));
@@ -825,6 +1174,7 @@ export function buildModel(project, catColor) {
   const body = new THREE.Group(); root.add(body);
   const ticks = [];
   (B[project.type] || B.ptlib)(project, body, ticks);
+  mergeStatic(body, ticks);
   const bbox = new THREE.Box3().setFromObject(body);
   const h = Math.max(1.5, bbox.max.y);
   const site = new THREE.Group(); root.add(site);
@@ -834,3 +1184,37 @@ export function buildModel(project, catColor) {
 }
 
 export const MODEL_TYPES = Object.keys(B);
+
+// 把不會動的網格依材質合併，減少繪製次數
+function mergeStatic(root, ticks) {
+  root.updateMatrixWorld(true);
+  const objs = []; root.traverse(o => objs.push(o));
+  const snap = objs.map(o => [o.matrixWorld.clone(), o.visible]);
+  ticks.forEach(f => f(1.2345));
+  root.updateMatrixWorld(true);
+  const dynamic = new Set();
+  objs.forEach((o, i) => { if (!o.matrixWorld.equals(snap[i][0]) || o.visible !== snap[i][1]) dynamic.add(o); });
+  const isDyn = o => { for (let x = o; x && x !== root; x = x.parent) if (dynamic.has(x)) return true; return false; };
+  const inv = root.matrixWorld.clone().invert();
+  const groups = new Map();
+  for (const o of objs) {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || isDyn(o) || !o.visible) continue;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone());
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    if (!g.attributes.normal) g.computeVertexNormals();
+    g.clearGroups();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (!groups.has(o.material)) groups.set(o.material, []);
+    groups.get(o.material).push(g);
+    o.userData.merged = true;
+  }
+  for (const o of objs) if (o.userData.merged) o.parent.remove(o);
+  for (const [m, list] of groups) {
+    const geo = mergeGeometries(list, false);
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
+  }
+  ticks.forEach(f => f(0));
+}

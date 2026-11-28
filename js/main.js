@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { PROJECTS, CATEGORIES, COUNTIES, NETWORK, SEA_AIR, GOV } from './data.js';
-import { buildModel, mat, box, cyl, train, facadeMat, M } from './models.js';
+import { buildModel, mat, box, cyl, train, facadeMat, M, cabCar, plainCar } from './models.js';
 
 // ───────── 基本常數 ─────────
 const K = 105, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
@@ -246,10 +246,10 @@ function decorateRoute(kind, pts, st, g, r, opts = {}) {
   if (kind === 'hsr') {
     for (let n = 0; n < 2; n++) movingTrain(g, f, y, { body: '#f7f7f5', stripe: '#f27022', cars: 6, len: 2.2, w: 0.7, h: 0.7 }, 14, n * 0.5, false, 0.45);
   } else if (kind === 'tra') {
-    const liveries = [['#f4f4f4', '#f08c1a'], ['#f2f2f2', '#1f4f99'], ['#f6f6f6', '#c8102e']];
-    for (let n = 0; n < 3; n++) movingTrain(g, f, y, { body: liveries[n][0], stripe: liveries[n][1], cars: 5, len: 1.7, w: 0.6, h: 0.6 }, 8, n / 3, r && r.loop, n % 2 ? 0.45 : -0.45);
+    const liveries = ['#f08c1a', '#1f4f99', '#c8102e'];
+    for (let n = 0; n < 3; n++) movingTrain(g, f, y, { cab: 'tra', stripe: liveries[n], cars: 5, len: 1.7, w: 0.6, h: 0.6 }, 8, n / 3, r && r.loop, n % 2 ? 0.45 : -0.45);
   } else if (kind === 'mrt') {
-    for (let n = 0; n < 2; n++) movingTrain(g, f, y, { body: '#eef0f4', stripe: '#8246af', cars: 4, len: 1.5, w: 0.55, h: 0.55 }, 9, n * 0.5, false, 0);
+    for (let n = 0; n < 2; n++) movingTrain(g, f, y, { cab: 'tymrt', cars: 4, len: 1.5, w: 0.55, h: 0.55 }, 9, n * 0.5, false, 0);
   } else if (kind === 'freeway' || kind === 'road') {
     const colors = ['#d9413a', '#f2c14e', '#2e86ab', '#eeeeee', '#333333', '#4f9a45', '#ffffff'];
     const n = Math.min(40, Math.floor(f.L / 6));
@@ -278,7 +278,13 @@ function offsetPts(pts, off) {
 function movingTrain(g, f, y, livery, speed, phase, loop, lane) {
   const cars = [];
   for (let i = 0; i < livery.cars; i++) {
-    const c = train({ ...livery, cars: 1, nose: (i === 0 || i === livery.cars - 1) && livery.len > 1.6 });
+    let c;
+    if (livery.cab) {
+      const o = { len: livery.len, w: livery.w, h: livery.h, stripe: livery.stripe };
+      if (i === 0) c = cabCar(livery.cab, o);
+      else if (i === livery.cars - 1) { const inner = cabCar(livery.cab, o); inner.rotation.y = Math.PI; c = new THREE.Group(); c.add(inner); }
+      else c = plainCar(livery.cab, o);
+    } else c = train({ ...livery, cars: 1, nose: (i === 0 || i === livery.cars - 1) && livery.len > 1.6 });
     g.add(c); cars.push(c);
   }
   let d = phase * f.L, dir = 1;
@@ -366,9 +372,16 @@ for (const p of PROJECTS.filter(p => p.route)) {
 // 台鐵電車線（扣掉南迴段）
 {
   const tra = routeLookup.tra, pl = [];
-  const i0 = tra.knot(tra.ids.indexOf('PIF')), i1 = tra.knot(tra.ids.indexOf('TTT'));
-  const parts = [tra.pts.filter(p => p.t <= i0), tra.pts.filter(p => p.t >= i1)];
-  parts.forEach(part => catenary(part, tra.st.y, pl));
+  const gaps = PROJECTS.filter(p => p.route?.on === 'tra' && p.route.style === 'electrify').map(p => {
+    const a = tra.knot(tra.ids.indexOf(p.route.from)), b = tra.knot(tra.ids.indexOf(p.route.to));
+    return [Math.min(a, b), Math.max(a, b)];
+  });
+  let part = [];
+  for (const q of tra.pts) {
+    if (gaps.some(([a, b]) => q.t > a && q.t < b)) { if (part.length > 1) catenary(part, tra.st.y, pl); part = []; }
+    else part.push(q);
+  }
+  if (part.length > 1) catenary(part, tra.st.y, pl);
   network.add(pillarsMesh(pl, M.dark()));
 }
 network.add(pillarsMesh(pillarList, M.concrete()));
@@ -634,6 +647,7 @@ for (const it of items) {
 const YEAR_MIN = 2010, YEAR_MAX = 2026;
 const state = { year: YEAR_MAX, cats: new Set(Object.keys(CATEGORIES)), status: 'all', query: '', labels: true, night: false, selected: null };
 const statusAt = (p, y) => (p.start > y ? 'hidden' : (p.end && p.end <= y ? 'done' : 'building'));
+const stLabel = (p, s) => (s === 'done' ? p.end : p.planned ? '規劃中' : '施工中');
 function passes(it) {
   const s = statusAt(it.p, state.year);
   if (s === 'hidden' || !state.cats.has(it.p.cat)) return false;
@@ -646,13 +660,14 @@ function refresh() {
   for (const it of items) {
     const s = statusAt(it.p, state.year), show = passes(it);
     it.state = s;
-    it.target = show ? (s === 'done' ? 1 : 0.5) : 0;
+    it.target = show ? (s === 'done' ? 1 : it.p.planned ? 0.25 : 0.5) : 0;
     if (it.isRoute) {
       it.g.visible = show;
       it.site.visible = s === 'building';
       it.vehicles.visible = s === 'done';
-    } else it.model.userData.site.visible = s === 'building';
-    it.div.classList.toggle('building', s === 'building');
+    } else it.model.userData.site.visible = s === 'building' && !it.p.planned;
+    it.div.classList.toggle('building', s === 'building' && !it.p.planned);
+    it.div.classList.toggle('planned', !!it.p.planned);
     if (show) s === 'done' ? done++ : building++;
   }
   document.getElementById('stat-done').textContent = done;
@@ -678,7 +693,7 @@ function renderList() {
     for (const it of its) {
       const li = document.createElement('li');
       li.style.setProperty('--c', CATEGORIES[it.p.cat].color);
-      li.innerHTML = `<span class="dot"></span><span class="nm">${it.p.name}</span>${it.p.gov === 'central' ? '<span class="gov">中央</span>' : ''}<span class="yr ${it.state}">${it.state === 'done' ? it.p.end : '施工中'}</span>`;
+      li.innerHTML = `<span class="dot"></span><span class="nm">${it.p.name}</span>${it.p.gov === 'central' ? '<span class="gov">中央</span>' : ''}<span class="yr ${it.state}">${stLabel(it.p, it.state)}</span>`;
       li.onclick = () => select(it);
       if (state.selected === it) li.classList.add('active');
       listEl.appendChild(li);
@@ -741,7 +756,7 @@ function showInfo(it) {
     <h2>${p.name}</h2>
     <div class="meta">
       <button class="cty" style="--f:${ct.flag}"><span class="flag"></span>${ct.name}</button>
-      <span class="badge ${s}">${s === 'done' ? '已完成' : '施工中'}</span>
+      <span class="badge ${s}">${s === 'done' ? '已完成' : p.planned ? '規劃中' : '施工中'}</span>
       ${p.route ? '<span class="badge net">中央路網</span>' : ''}
     </div>
     <div class="years">
@@ -777,7 +792,7 @@ function selectCounty(c) {
     <button class="close" aria-label="關閉">×</button>
     <div class="nation"><span class="bigflag" style="background:${c.flag}">${c.short}</span>
       <div><h2>${c.name}</h2><small>${BIOME_NAME[c.biome]}之國 · ${its.length} 項建設</small></div></div>
-    <ul class="mini">${its.map((it, i) => `<li data-i="${i}" style="--c:${CATEGORIES[it.p.cat].color}"><span class="dot"></span>${it.p.name}<em class="${statusAt(it.p, YEAR_MAX)}">${it.p.end || '施工中'}</em></li>`).join('') || '<li class="none">還沒有收錄建設，歡迎補充</li>'}</ul>
+    <ul class="mini">${its.map((it, i) => `<li data-i="${i}" style="--c:${CATEGORIES[it.p.cat].color}"><span class="dot"></span>${it.p.name}<em class="${statusAt(it.p, YEAR_MAX)}">${stLabel(it.p, statusAt(it.p, YEAR_MAX))}</em></li>`).join('') || '<li class="none">還沒有收錄建設，歡迎補充</li>'}</ul>
     ${lines.length ? `<p class="links"><b>中央串連：</b>${lines.join('、')}</p>` : ''}`;
   infoEl.querySelector('.close').onclick = () => select(null);
   infoEl.querySelectorAll('.mini li[data-i]').forEach(li => li.onclick = () => select(its[+li.dataset.i]));

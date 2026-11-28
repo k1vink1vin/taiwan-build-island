@@ -70,7 +70,7 @@ export const SEA_AIR = [
 // county：所在縣市  gov：主辦（中央／縣市／民間）
 // route：中央的線狀工程，畫成路網的一段（沒有建地）
 //   { counties: [...] } 新路線；{ on: 路網id, from, to } 路網上的一段
-export const PROJECTS = [
+const BASE = [
   // 中央路網上的工程
   { id: 'tymrt', name: '桃園機場捷運', cat: 'rail', gov: 'central', county: 'TYN', start: 2006, end: 2017,
     route: { kind: 'mrt', color: '#8246af', counties: ['TPE', 'NTP', 'TYN'] },
@@ -89,11 +89,11 @@ export const PROJECTS = [
     desc: '把高鐵從左營往南延伸到屏東的計畫，已經核定，工程推動中。時程請以官方公告為準。' },
 
   // ── 臺北市 ──
-  { id: 'xinyi', name: '台北捷運信義線', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#e3002c', underground: true, start: 2006, end: 2013,
+  { id: 'xinyi', cab: 'tpe', name: '台北捷運信義線', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#e3002c', underground: true, start: 2006, end: 2013,
     desc: '淡水信義線的東段，從中正紀念堂延伸到象山，2013 年通車。' },
-  { id: 'songshan', name: '台北捷運松山線', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#008659', underground: true, start: 2008, end: 2014,
+  { id: 'songshan', cab: 'tpe', name: '台北捷運松山線', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#008659', underground: true, start: 2008, end: 2014,
     desc: '松山新店線的北段，沿南京東路到松山車站，2014 年通車。' },
-  { id: 'wanda', name: '台北捷運萬大線', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#a1d884', underground: true, start: 2014, end: null,
+  { id: 'wanda', cab: 'tpe', name: '台北捷運萬大線', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#a1d884', underground: true, start: 2014, end: null,
     desc: '從中正紀念堂經萬華、中和到土城、樹林的地下捷運，施工中，第一期會先通車。' },
   { id: 'hsr_ng', name: '高鐵南港站', cat: 'rail', gov: 'central', county: 'TPE', type: 'hsrstation', start: 2011, end: 2016,
     desc: '高鐵往北延伸的終點站，和台鐵、捷運共構，2016 年啟用。' },
@@ -109,9 +109,9 @@ export const PROJECTS = [
     desc: '高 272 公尺，造型取自「門」，在台北 101 旁邊，2018 年完工。' },
 
   // ── 新北市 ──
-  { id: 'circular', name: '台北捷運環狀線（第一階段）', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#fedb00', start: 2009, end: 2020,
+  { id: 'circular', cab: 'circular', name: '台北捷運環狀線（第一階段）', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#fedb00', start: 2009, end: 2020,
     desc: '從新店大坪林到新北產業園區的中運量高架捷運，2020 年通車。' },
-  { id: 'sanying', name: '新北捷運三鶯線', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#77c4e0', start: 2016, end: null,
+  { id: 'sanying', cab: 'sanying', name: '新北捷運三鶯線', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#77c4e0', start: 2016, end: null,
     desc: '從頂埔到三峽、鶯歌，再延伸到桃園八德的高架捷運。通車時程請以官方公告為準。' },
   { id: 'danhai', name: '淡海輕軌', cat: 'rail', gov: 'local', county: 'NTP', type: 'lrt', line: '#3fa9c9', start: 2014, end: 2018,
     desc: '新北市的第一條輕軌，綠山線在 2018 年通車，藍海線第一期在 2020 年通車。' },
@@ -135,7 +135,7 @@ export const PROJECTS = [
     desc: '在苗栗銅鑼的國家級客家文化館，2012 年開館。' },
 
   // ── 臺中市 ──
-  { id: 'tcmrt', name: '台中捷運綠線', cat: 'rail', gov: 'local', county: 'TXG', type: 'metro', line: '#88c440', start: 2009, end: 2021,
+  { id: 'tcmrt', cab: 'tc', name: '台中捷運綠線', cat: 'rail', gov: 'local', county: 'TXG', type: 'metro', line: '#88c440', start: 2009, end: 2021,
     desc: '從北屯到高鐵台中站的高架捷運，2021 年正式通車，是台中的第一條捷運。' },
   { id: 'tcstation', name: '台中鐵路高架化・新台中車站', cat: 'rail', gov: 'central', county: 'TXG', type: 'tcstation', start: 2009, end: 2016,
     desc: '新的高架台中車站在 2016 年啟用，旁邊的紅磚舊車站完整保留下來。' },
@@ -181,7 +181,7 @@ export const PROJECTS = [
   // ── 高雄市 ──
   { id: 'khlrt', name: '高雄環狀輕軌', cat: 'rail', gov: 'local', county: 'KHH', type: 'lrt', line: '#7cc142', nowire: true, start: 2013, end: 2024,
     desc: '台灣第一條輕軌，用超級電容充電所以沒有架空電線，2015 年第一階段通車，2024 年完成整個環狀線。' },
-  { id: 'gangshan', name: '高雄捷運岡山路竹延伸線（一期）', cat: 'rail', gov: 'local', county: 'KHH', type: 'metro', line: '#e2231a', start: 2017, end: 2024,
+  { id: 'gangshan', cab: 'kh', name: '高雄捷運岡山路竹延伸線（一期）', cat: 'rail', gov: 'local', county: 'KHH', type: 'metro', line: '#e2231a', start: 2017, end: 2024,
     desc: '紅線往北延伸到岡山，第一期 2024 年通車，後續路段施工中。' },
   { id: 'khunder', name: '高雄鐵路地下化・新高雄車站', cat: 'rail', gov: 'central', county: 'KHH', type: 'khstation', start: 2006, end: 2018,
     desc: '2018 年完成鐵路地下化，地面變成綠園道。新車站有大型屋頂，帝冠式舊車站保留在旁邊。' },
@@ -218,3 +218,126 @@ export const PROJECTS = [
   { id: 'kinmen', name: '金門大橋', cat: 'transport', gov: 'central', county: 'KIN', type: 'kinmenbridge', start: 2011, end: 2022,
     desc: '連接大金門和小金門的跨海大橋，全長約 5.4 公里，2022 年通車。' },
 ];
+
+// ───── 商場、商辦、科技廠房與更多建設 ─────
+// mall: { style: 'box' | 'outlet' | 'lifestyle', color, sign }
+// tower: { h, color, crown: 'flat' | 'spire' | 'slant' | 'step' }
+// planned: true 表示還在規劃、尚未動工
+const MORE = [
+  // ── 臺北市 ──
+  { id: 'uni', name: '統一時代百貨（原台北阪急）', cat: 'landmark', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'box', color: '#c9b79c', sign: '統一時代' }, start: 2008, end: 2011,
+    desc: '信義區的百貨公司，2011 年以台北阪急開幕，之後改名統一時代百貨。' },
+  { id: 'breeze_sg', name: '微風松高', cat: 'landmark', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'box', color: '#d8d2c4', sign: 'BREEZE' }, start: 2012, end: 2014,
+    desc: '信義區松高路上的百貨，2014 年開幕。' },
+  { id: 'a13', name: '遠東百貨信義 A13', cat: 'landmark', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'lifestyle', color: '#b9c3c9', sign: 'A13' }, start: 2015, end: 2019,
+    desc: '信義計畫區 A13 基地的遠東百貨，2019 年開幕，頂樓有空中花園。' },
+  { id: 'eslite_nx', name: '誠品生活南西', cat: 'landmark', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'box', color: '#6c6a63', sign: '誠品' }, start: 2014, end: 2016,
+    desc: '中山區南京西路的誠品，2016 年開幕。' },
+  { id: 'global_ng', name: '環球購物中心南港車站', cat: 'landmark', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'box', color: '#cfd6da', sign: 'Global Mall' }, start: 2012, end: 2015,
+    desc: '在台鐵、高鐵、捷運三鐵共構的南港車站裡的商場。' },
+  { id: 'expo', name: '臺北國際花卉博覽會・花博公園', cat: 'public', gov: 'local', county: 'TPE', type: 'park', park: 'dome', start: 2009, end: 2010,
+    desc: '2010 年舉辦的台北花博，會後留下花博公園、爭艷館和夢想館。' },
+  { id: 'kidpark', name: '臺北市立兒童新樂園', cat: 'public', gov: 'local', county: 'TPE', type: 'amusement', start: 2011, end: 2014,
+    desc: '從圓山搬到士林的兒童樂園，2014 年底開幕，有摩天輪和雲霄飛車。' },
+  { id: 'beimen', name: '北門廣場（西區門戶）', cat: 'landmark', gov: 'local', county: 'TPE', type: 'beimen', start: 2016, end: 2017,
+    desc: '拆掉忠孝橋引道，讓清代的台北府城北門重新露出來，周邊整理成廣場。' },
+  { id: 'twins', name: '台北雙子星（C1／D1）', cat: 'landmark', gov: 'private', county: 'TPE', type: 'twintower', start: 2023, end: null,
+    desc: '台北車站旁的雙塔開發案，有商辦、旅館和商場，施工中。時程請以官方公告為準。' },
+  { id: 'nvidia', name: 'NVIDIA 台灣總部（北士科）', cat: 'landmark', gov: 'private', county: 'TPE', type: 'ring', planned: true, start: 2025, end: null,
+    desc: '輝達選在北投士林科技園區設立台灣總部，是很受關注的科技建設，目前還在規劃階段。' },
+
+  // ── 新北市 ──
+  { id: 'yulon', name: '新店裕隆城', cat: 'landmark', gov: 'private', county: 'NTP', type: 'mall', mall: { style: 'lifestyle', color: '#d6cbb8', sign: '裕隆城' }, start: 2017, end: 2021,
+    desc: '在新店舊裕隆汽車廠址上蓋的大型購物中心和商辦，2021 年開幕。' },
+  { id: 'mitsui_lk', name: '三井 Outlet Park 林口', cat: 'landmark', gov: 'private', county: 'NTP', type: 'mall', mall: { style: 'outlet', color: '#e9e2d3', sign: 'MITSUI' }, start: 2014, end: 2016,
+    desc: '台灣第一家三井 Outlet，2016 年在林口開幕。' },
+  { id: 'honhui', name: '新莊宏匯廣場', cat: 'landmark', gov: 'private', county: 'NTP', type: 'mall', mall: { style: 'lifestyle', color: '#c7ccd0', sign: '宏匯' }, start: 2015, end: 2019,
+    desc: '新莊副都心的大型購物中心，2019 年開幕。' },
+  { id: 'megacity', name: '板橋大遠百', cat: 'landmark', gov: 'private', county: 'NTP', type: 'mall', mall: { style: 'box', color: '#b8b2a6', sign: 'Mega City' }, start: 2008, end: 2011,
+    desc: '新板特區的遠東百貨，2011 年開幕。' },
+  { id: 'ntplib', name: '新北市立圖書館總館', cat: 'public', gov: 'local', county: 'NTP', type: 'ntplib', start: 2012, end: 2015,
+    desc: '板橋的 24 小時圖書館，2015 年開館。' },
+  { id: 'village', name: '林口世大運選手村', cat: 'public', gov: 'central', county: 'NTP', type: 'village', start: 2014, end: 2017,
+    desc: '2017 台北世大運的選手村，比賽後改成社會住宅。' },
+
+  // ── 桃園市 ──
+  { id: 'gloria', name: '華泰名品城', cat: 'landmark', gov: 'private', county: 'TYN', type: 'mall', mall: { style: 'outlet', color: '#efe7d8', sign: 'GLORIA' }, start: 2013, end: 2015,
+    desc: '高鐵桃園站旁的 Outlet，2015 年開幕。' },
+  { id: 'xpark', name: 'Xpark 水族館', cat: 'landmark', gov: 'private', county: 'TYN', type: 'aquarium', start: 2017, end: 2020,
+    desc: '青埔的都會型水族館，2020 年開幕。' },
+  { id: 'tyunder', name: '桃園鐵路地下化', cat: 'rail', gov: 'central', county: 'TYN', type: 'trench', start: 2021, end: null,
+    desc: '把桃園市區的台鐵移到地下，施工中。時程請以官方公告為準。' },
+
+  // ── 新竹市 ──
+  { id: 'bigcity', name: '遠東巨城購物中心', cat: 'landmark', gov: 'private', county: 'HSZ', type: 'mall', mall: { style: 'lifestyle', color: '#d9d3c7', sign: 'BIG CITY' }, start: 2009, end: 2012,
+    desc: '新竹最大的購物中心，2012 年開幕。' },
+
+  // ── 新竹縣 ──
+  { id: 'fab20', name: '台積電寶山 Fab 20（2 奈米）', cat: 'landmark', gov: 'private', county: 'HSQ', type: 'fab', fab: { sign: 'Fab 20' }, start: 2022, end: 2025,
+    desc: '新竹科學園區寶山的 2 奈米晶圓廠，2025 年開始量產。' },
+
+  // ── 苗栗縣 ──
+  { id: 'ap6', name: '台積電竹南先進封測六廠', cat: 'landmark', gov: 'private', county: 'MIA', type: 'fab', fab: { sign: 'AP6', small: true }, start: 2020, end: 2023,
+    desc: '竹南科學園區的先進封裝測試廠，2023 年啟用。' },
+
+  // ── 臺中市 ──
+  { id: 'lalaport', name: 'LaLaport 台中', cat: 'landmark', gov: 'private', county: 'TXG', type: 'mall', mall: { style: 'lifestyle', color: '#e6dfd0', sign: 'LaLaport' }, start: 2020, end: 2023,
+    desc: '東區台糖舊廠區的購物中心，2023 年開幕。' },
+  { id: 'mitsui_tc', name: '三井 Outlet Park 台中港', cat: 'landmark', gov: 'private', county: 'TXG', type: 'mall', mall: { style: 'outlet', color: '#f0ebe0', sign: 'MITSUI', ferris: true }, start: 2016, end: 2018,
+    desc: '台中港邊的 Outlet，有一座看得到海的摩天輪，2018 年開幕。' },
+  { id: 'fab15', name: '台積電中科 Fab 15', cat: 'landmark', gov: 'private', county: 'TXG', type: 'fab', fab: { sign: 'Fab 15' }, start: 2010, end: 2012,
+    desc: '中部科學園區的 12 吋晶圓廠，2012 年開始生產。' },
+  { id: 'fab25', name: '台積電中科 Fab 25', cat: 'landmark', gov: 'private', county: 'TXG', type: 'fab', fab: { sign: 'Fab 25' }, start: 2025, end: null,
+    desc: '中科的新一代先進製程晶圓廠，2025 年動工。' },
+  { id: 'central_park', name: '臺中中央公園', cat: 'public', gov: 'local', county: 'TXG', type: 'park', park: 'lakes', start: 2014, end: 2020,
+    desc: '水湳經貿園區的大型都市公園，在舊水湳機場跑道上，2020 年開放。' },
+  { id: 'tc_flora', name: '臺中世界花卉博覽會', cat: 'public', gov: 'local', county: 'TXG', type: 'park', park: 'flora', start: 2016, end: 2018,
+    desc: '2018 年在后里、外埔和豐原舉辦的花博。' },
+
+  // ── 彰化縣 ──
+  { id: 'google_ch', name: 'Google 彰化資料中心', cat: 'landmark', gov: 'private', county: 'CHA', type: 'datacenter', start: 2011, end: 2013,
+    desc: 'Google 在亞洲的資料中心之一，在彰濱工業區，2013 年啟用。' },
+  { id: 'yuanlin', name: '員林鐵路高架化', cat: 'rail', gov: 'central', county: 'CHA', type: 'elevated', start: 2009, end: 2014,
+    desc: '員林市區的台鐵改成高架，2014 年通車。' },
+
+  // ── 嘉義市 ──
+  { id: 'cyart', name: '嘉義市立美術館', cat: 'public', gov: 'local', county: 'CYI', type: 'cyart', start: 2017, end: 2020,
+    desc: '把舊的菸酒公賣局紅磚建築整修，加上新的玻璃量體，2020 年開館。' },
+
+  // ── 嘉義縣 ──
+  { id: 'ap7', name: '台積電嘉義先進封裝廠（AP7）', cat: 'landmark', gov: 'private', county: 'CYQ', type: 'fab', fab: { sign: 'AP7', small: true }, start: 2024, end: null,
+    desc: '嘉義科學園區的先進封裝廠，2024 年動工。' },
+
+  // ── 臺南市 ──
+  { id: 'fab18', name: '台積電南科 Fab 18（5／3 奈米）', cat: 'landmark', gov: 'private', county: 'TNN', type: 'fab', fab: { sign: 'Fab 18' }, start: 2018, end: 2020,
+    desc: '南部科學園區的 5 奈米和 3 奈米晶圓廠，2020 年開始量產。' },
+  { id: 'chimei', name: '奇美博物館', cat: 'landmark', gov: 'private', county: 'TNN', type: 'chimei', start: 2011, end: 2015,
+    desc: '白色的西洋古典建築，前面有阿波羅噴泉和橋，2015 年開館。' },
+  { id: 'focus', name: '南紡購物中心', cat: 'landmark', gov: 'private', county: 'TNN', type: 'mall', mall: { style: 'lifestyle', color: '#d4cbbb', sign: '南紡' }, start: 2013, end: 2015,
+    desc: '東區舊南紡廠區的購物中心，2015 年開幕。' },
+  { id: 'mitsui_tn', name: '三井 Outlet Park 台南', cat: 'landmark', gov: 'private', county: 'TNN', type: 'mall', mall: { style: 'outlet', color: '#efe8da', sign: 'MITSUI' }, start: 2019, end: 2022,
+    desc: '高鐵台南站旁的 Outlet，2022 年開幕。' },
+  { id: 'tnlib', name: '臺南市立圖書館新總館', cat: 'public', gov: 'local', county: 'TNN', type: 'tnlib', start: 2017, end: 2021,
+    desc: '麥肯諾（Mecanoo）設計，倒階梯狀的量體，外面有木頭色的直向格柵，2021 年開館。' },
+  { id: 'hayashi', name: '林百貨（修復重新開幕）', cat: 'landmark', gov: 'local', county: 'TNN', type: 'hayashi', start: 2010, end: 2014,
+    desc: '1932 年開幕的五層樓百貨公司，修復後在 2014 年重新營業，頂樓有神社。' },
+
+  // ── 高雄市 ──
+  { id: 'fab22', name: '台積電高雄 Fab 22（2 奈米）', cat: 'landmark', gov: 'private', county: 'KHH', type: 'fab', fab: { sign: 'Fab 22' }, start: 2022, end: null,
+    desc: '楠梓的 2 奈米晶圓廠，施工中。' },
+  { id: 'eda', name: '義大世界購物廣場', cat: 'landmark', gov: 'private', county: 'KHH', type: 'mall', mall: { style: 'outlet', color: '#f1e3c6', sign: 'E-DA' }, start: 2008, end: 2010,
+    desc: '高雄大樹的 Outlet 購物中心和遊樂園，2010 年開幕。' },
+  { id: 'taroko', name: '大魯閣草衙道', cat: 'landmark', gov: 'private', county: 'KHH', type: 'mall', mall: { style: 'lifestyle', color: '#d9cdb4', sign: '草衙道', ferris: true }, start: 2014, end: 2016,
+    desc: '高雄前鎮的購物中心和遊樂設施，2016 年開幕。' },
+
+  // ── 屏東縣 ──
+  { id: 'ptelev', name: '屏東鐵路高架化（屏東—潮州）', cat: 'rail', gov: 'central', county: 'PIF', type: 'elevated', start: 2009, end: 2015,
+    desc: '屏東市區到潮州的台鐵改成高架並雙軌化，2015 年完成。' },
+
+  // ── 花東 ──
+  { id: 'huadong', name: '花東鐵路電氣化', cat: 'rail', gov: 'central', county: 'HUA', start: 2010, end: 2014,
+    route: { on: 'tra', from: 'HUA', to: 'TTT', style: 'electrify' },
+    desc: '花蓮到台東的台鐵完成電氣化，2014 年通車，太魯閣號、普悠瑪號可以開到台東。' },
+];
+
+export const PROJECTS = [...BASE, ...MORE];

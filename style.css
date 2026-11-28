@@ -200,3 +200,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #info .mini em.building { color: var(--amber); font-weight: 700; }
 #info .links { font-size: 13px; color: var(--muted); margin-top: 10px; }
 #info .links b { color: var(--ink); }
+.label.planned::after { content: ' 📐'; }

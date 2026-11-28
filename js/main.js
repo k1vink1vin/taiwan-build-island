@@ -558,7 +558,18 @@ for (const c of counties) {
       if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.05; z.z += (c.pos.y - z.z) * 0.05; }
     }
   }
-  for (let it = 0; it < 200; it++) separate(0.5);   // 最後確保園區之間完全不重疊
+  // 最後階段：避開路網、留在島上，並以「園區不重疊」為最優先
+  const avoidRoutes = k => { for (const z of zs) for (const sp of near) {
+    const ex = Math.max(Math.abs(sp.x - z.x) - z.w / 2, 0), ez = Math.max(Math.abs(sp.z - z.z) - z.d / 2, 0);
+    const dist = Math.hypot(ex, ez), need = sp.w / 2 + 1.2;
+    if (dist < need) { const vx = z.x - sp.x, vz = z.z - sp.z, L = Math.hypot(vx, vz) || 1; z.x += vx / L * (need - dist) * k; z.z += vz / L * (need - dist) * k; }
+  } };
+  for (let it = 0; it < 400; it++) {
+    avoidRoutes(0.35);
+    for (const z of zs) if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.03; z.z += (c.pos.y - z.z) * 0.03; }
+    separate(0.5);
+  }
+  for (let it = 0; it < 100; it++) separate(0.5);
   c.nodes = [];
   for (const z of zs) {
     buildZone(c, z);

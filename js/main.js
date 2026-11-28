@@ -5,11 +5,11 @@ import { PROJECTS, CATEGORIES, COUNTIES, NETWORK, SEA_AIR, GOV } from './data.js
 import { buildModel, mat, box, cyl, train, facadeMat, M } from './models.js';
 
 // ───────── 基本常數 ─────────
-const K = 75, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
+const K = 105, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
 const geo = (lon, lat) => new THREE.Vector2((lon - LON0) * K * COSL, -(lat - LAT0) * K);
 const TOP = 1.2;          // 島的地面高度
 const PLOT = 9.8;         // 建地中心的最小間距
-const GAP = 7;            // 島與島之間的海峽寬度
+const GAP = 6;            // 島與島之間的海峽寬度
 const tickers = [];
 let seed = 20101;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -86,7 +86,7 @@ for (let it = 0; it < 700; it++) {
     const need = (a.R + b.R) * 1.15 + GAP;
     if (L < need) { d.multiplyScalar((need - L) / L * 0.5); a.pos.sub(d); b.pos.add(d); }
   }
-  for (const c of counties) c.pos.lerp(c.anchor, 0.003);
+  for (const c of counties) c.pos.lerp(c.anchor, 0.012);
 }
 
 const sandMat = mat('#e8d49c');
@@ -810,8 +810,8 @@ const fly = (target, pos) => { flight = { t: 0, fromT: controls.target.clone(), 
 const bounds = new THREE.Box2();
 counties.forEach(c => { bounds.expandByPoint(c.pos.clone().addScalar(c.R)); bounds.expandByPoint(c.pos.clone().subScalar(c.R)); });
 const center = bounds.getCenter(new THREE.Vector2()), size = bounds.getSize(new THREE.Vector2());
-const HOME_T = new THREE.Vector3(center.x + size.x * 0.08, 0, center.y);
-const HOME_P = HOME_T.clone().add(new THREE.Vector3(size.x * 0.35, Math.max(size.x, size.y) * 0.75, size.y * 0.62));
+const HOME_T = new THREE.Vector3(center.x + size.x * 0.12, 0, center.y + size.y * 0.04);
+const HOME_P = HOME_T.clone().add(new THREE.Vector3(0, size.y * 0.78, size.y * 0.5));
 controls.target.copy(HOME_T); camera.position.copy(HOME_P);
 document.getElementById('reset').onclick = () => { select(null); fly(HOME_T.clone(), HOME_P.clone()); };
 const S = Math.max(size.x, size.y) * 0.62;

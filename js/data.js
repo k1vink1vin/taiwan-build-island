@@ -372,8 +372,8 @@ const EARLY = [
     desc: '台北到高雄的高速鐵路，2000 年動工、2007 年通車，南北最快約 90 分鐘。之後陸續加開南港、苗栗、彰化、雲林站。' },
   { id: 'fwy5_main', name: '國道 5 號・雪山隧道', cat: 'transport', gov: 'central', county: 'ILA', start: 1991, end: 2006, route: { network: 'fwy5' },
     desc: '台北到宜蘭的高速公路，雪山隧道長約 12.9 公里，2006 年通車。' },
-  { id: 'fwy6_main', name: '國道 6 號（水沙連高速公路）', cat: 'transport', gov: 'central', county: 'NAN', start: 2002, end: 2009, route: { network: 'fwy6' },
-    desc: '從台中霧峰到南投埔里的高速公路，2009 年全線通車。' },
+  { id: 'fwy6_main', name: '國道 6 號（水沙連高速公路）', cat: 'transport', gov: 'central', county: 'NAN', start: 2004, end: 2009, route: { network: 'fwy6' },
+    desc: '從台中霧峰到南投埔里的高速公路，2004 年開工、2009 年通車；埔里到花蓮的第二階段沒有興建。' },
 
   { id: 't2', name: '桃園機場第二航廈', cat: 'transport', gov: 'central', county: 'TYN', type: 'airport', start: 1996, end: 2000,
     desc: '桃園機場的第二座航廈，2000 年啟用。' },

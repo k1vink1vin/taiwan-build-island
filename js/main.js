@@ -78,7 +78,7 @@ const counties = COUNTIES.map((c, i) => {
     });
   const area = zones.reduce((t, z) => t + z.w * z.d, 0);
   // 建設越多，領土越大
-  let R = 7 + 0.82 * Math.sqrt(area) + 0.3 * plots.length;
+  let R = 7 + 0.82 * Math.sqrt(area) + (c.central ? 0 : 0.3 * plots.length);
   if (c.biome === 'mountain') R += 6;
   if (c.outlying) R = Math.max(8.5, R - 2);
   const pos = geo(c.lon, c.lat);
@@ -148,7 +148,14 @@ function ringCurve(ids) {
     for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
   }
   const coef = b.map((v, i) => v / A[i][i]);
-  const fit = a => row(a).reduce((t, v, i) => t + v * coef[i], 0);
+  const base = a => row(a).reduce((t, v, i) => t + v * coef[i], 0);
+  // 修正：讓環一定經過每個沿線縣市（離縣市中心不超過島半徑的 0.4 倍）
+  const corr = th.map((a, i) => { const e = rr[i] - base(a), lim = byId[ids[i]].R * 0.4; return Math.sign(e) * Math.max(0, Math.abs(e) - lim); });
+  const fit = a => {
+    let wsum = 0, csum = 0;
+    th.forEach((t, i) => { let d = Math.abs(a - t) % (Math.PI * 2); d = Math.min(d, Math.PI * 2 - d); const w = Math.exp(-(d * d) / 0.012); wsum += w; csum += w * corr[i]; });
+    return base(a) + (wsum > 1e-6 ? csum / Math.max(wsum, 1) : 0);
+  };
   // 依路線順序決定環的方向
   const dir = Math.sign(Math.sin(th[1] - th[0])) || -1;
   const N = 160, ring = [];
@@ -271,6 +278,10 @@ for (const r of NETWORK) {
   network.add(g);
   const item = { kind: 'network', r, g, vg, pts, st, anchor: new THREE.Vector3(pts[pts.length >> 1].x, st.y, pts[pts.length >> 1].z) };
   routeLookup[r.id].item = item;
+  if (r.loop) window.__ringCheck = r.counties.map(id => {
+    const c = byId[id]; const d = Math.min(...pts.map(q => Math.hypot(q.x - c.pos.x, q.z - c.pos.y)));
+    return [c.name, +(d / c.R).toFixed(2)];
+  });
   deck.userData.pick = item; netItems.push(item);
 }
 

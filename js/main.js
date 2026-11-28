@@ -5,12 +5,13 @@ import { PROJECTS, CATEGORIES, COUNTIES, NETWORK, SEA_AIR, GOV } from './data.js
 import { buildModel, mat, box, cyl, train, facadeMat, M, cabCar, plainCar } from './models.js';
 
 // ───────── 基本常數 ─────────
-const K = 105, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
+const K = 140, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
 const geo = (lon, lat) => new THREE.Vector2((lon - LON0) * K * COSL, -(lat - LAT0) * K);
 const TOP = 1.2;          // 島的地面高度
 const PLOT = 9.8;         // 建地中心的最小間距
 const GAP = 6;            // 島與島之間的海峽寬度
 const tickers = [];
+const T0 = performance.now();
 let seed = 20101;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -79,14 +80,14 @@ const inIsland = (c, x, z, margin = 0) => {
 const countyAt = (x, z) => counties.find(c => Math.abs(x - c.pos.x) < c.R * 1.2 && Math.abs(z - c.pos.y) < c.R * 1.2 && inIsland(c, x, z));
 
 // 把島推開，保持大致的地理位置
-for (let it = 0; it < 700; it++) {
+for (let it = 0; it < 900; it++) {
   for (let i = 0; i < counties.length; i++) for (let j = i + 1; j < counties.length; j++) {
     const a = counties[i], b = counties[j];
     const d = b.pos.clone().sub(a.pos); const L = d.length() || 0.01;
     const need = (a.R + b.R) * 1.15 + GAP;
     if (L < need) { d.multiplyScalar((need - L) / L * 0.5); a.pos.sub(d); b.pos.add(d); }
   }
-  for (const c of counties) c.pos.lerp(c.anchor, 0.012);
+  for (const c of counties) c.pos.lerp(c.anchor, it < 500 ? 0.03 : 0.004);
 }
 
 const sandMat = mat('#e8d49c');
@@ -943,3 +944,4 @@ function animate() {
 refresh();
 animate();
 document.getElementById('loading').classList.add('done');
+window.__initMs = Math.round(performance.now() - T0);

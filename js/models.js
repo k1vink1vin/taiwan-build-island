@@ -1356,6 +1356,40 @@ B.gateway = (p, g) => {
   for (const x of [-3.4, -1.7, 0, 1.7, 3.4]) add(g, cyl(0.07, 0.07, 1.6, M.steel(), 6, x, 0, 2.3));
 };
 
+// 離岸風場：海上的風機，葉片會轉
+B.windfarm = (p, g, T) => {
+  add(g, water(8.2, 8.2, 0, 0));
+  const rotors = [];
+  [[-2.4, -2.4], [1, -2.8], [-0.6, 0.4], [2.6, 0.2], [-2.8, 2.6], [0.8, 2.8]].forEach(([x, z], i) => {
+    add(g, cyl(0.35, 0.45, 0.5, mat('#f2c14e'), 8, x, 0, z), cyl(0.08, 0.14, 4.2, M.white(), 8, x, 0.5, z), box(0.4, 0.3, 0.3, M.white(), x, 4.6, z));
+    const rotor = new THREE.Group();
+    for (let k = 0; k < 3; k++) { const b = box(0.12, 1.8, 0.04, M.white(), 0, 0, 0); b.geometry = new THREE.BoxGeometry(0.12, 1.8, 0.04).translate(0, 0.9, 0); b.position.set(0, 0, 0); b.rotation.z = k * Math.PI * 2 / 3; rotor.add(b); }
+    rotor.position.set(x + 0.25, 4.75, z); rotor.rotation.y = Math.PI / 2; g.add(rotor); rotors.push({ rotor, o: i });
+  });
+  T.push(t => rotors.forEach(({ rotor, o }) => { rotor.rotation.x = t * 1.5 + o; }));
+};
+// LNG 接收站：白色大儲槽、碼頭和運輸船
+B.lng = (p, g) => {
+  add(g, water(8.2, 2.4, 0, 2.9), plaza(8, 5.6, 0, -1.2, '#d4d3cd'));
+  [[-2.4, -2.2], [0, -2.2], [2.4, -2.2], [-1.2, 0.2], [1.2, 0.2]].forEach(([x, z]) => {
+    add(g, cyl(1, 1, 1.8, M.white(), 20, x, 0, z));
+    const d = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.white()); d.scale.y = 0.3; d.position.set(x, 1.8, z); g.add(d);
+  });
+  const ship = new THREE.Group();
+  add(ship, box(5.6, 0.7, 1.1, mat('#2b3a4a')), box(5.62, 0.1, 1.12, mat('#b23a2b'), 0, 0, 0));
+  for (let i = 0; i < 4; i++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), M.white()); sp.position.set(-2 + i * 1.3, 0.85, 0); ship.add(sp); }
+  ship.position.set(0, -0.1, 2.9); g.add(ship);
+};
+// 輸水管：連接兩座水庫的管線
+B.waterpipe = (p, g) => {
+  add(g, lawn(8, 8));
+  const l1 = new THREE.Mesh(new THREE.CircleGeometry(1.8, 20), M.water()); l1.rotation.x = -Math.PI / 2; l1.position.set(-2.4, 0.05, -2); g.add(l1);
+  const l2 = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), M.water()); l2.rotation.x = -Math.PI / 2; l2.position.set(2.4, 0.05, 2); g.add(l2);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.4, 0.3, -1), new THREE.Vector3(-0.2, 0.3, 0.2), new THREE.Vector3(0.6, 0.3, 0.4), new THREE.Vector3(1.4, 0.3, 1)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.22, 8), mat('#3c6e91', { metalness: 0.4 })));
+  [[-3, 2.4], [-1.2, 3], [3, -2.6], [1.4, -3.2]].forEach(([x, z]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.6, 7), mat('#5c9a4f')); m.position.set(x, 0.8, z); g.add(m); });
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));

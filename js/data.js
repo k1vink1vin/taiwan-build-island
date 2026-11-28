@@ -8,6 +8,7 @@ export const CATEGORIES = {
   public:    { name: '公共建築', zone: '公共建設園區',   color: '#6f9a2f' },
   commerce:  { name: '商場商辦', zone: '商業園區',       color: '#e0a21b' },
   tech:      { name: '半導體科技', zone: '半導體科技園區', color: '#5b6bd6' },
+  energy:    { name: '能源水利', zone: '能源水利園區',   color: '#1aa39a' },
   landmark:  { name: '地標',     zone: '地標園區',       color: '#a66bd1' },
 };
 
@@ -584,6 +585,40 @@ const EARLY = [
     desc: '修復日治時期的澎湖廳長官邸，2003 年 7 月開館，介紹澎湖開拓史。開工年為概略值。' },
   { id: 'mg_terminal', name: '馬公港旅客服務中心（整建）', cat: 'transport', gov: 'central', county: 'PEN', type: 'cruise', start: 2023, end: 2025,
     desc: '台灣港務公司出資整建的馬公港客運大樓，2025 年重新啟用。開工年為概略值。' },
+
+  // ── 第十四批：運動中心、社會住宅、美術館、西濱快速公路 ──
+  { id: 'zs_sports', name: '臺北市中山運動中心', cat: 'public', gov: 'local', county: 'TPE', type: 'convention', start: 2001, end: 2003,
+    desc: '台北市第一座市民運動中心，有溫水游泳池、羽球場和健身中心，2003 年 3 月啟用並委外經營。開工年為概略值。' },
+  { id: 'bt_sports', name: '臺北市北投運動中心', cat: 'public', gov: 'local', county: 'TPE', type: 'convention', start: 2002, end: 2004,
+    desc: '北投區的市民運動中心，2004 年 6 月啟用。開工年為概略值。' },
+  { id: 'xinglong_ph', name: '興隆公共住宅', cat: 'public', gov: 'local', county: 'TPE', type: 'village', start: 2013, end: 2017,
+    desc: '在文山區原安康平宅基地上興建，是台北市第一個落成的社會住宅。年份為概略值。' },
+  { id: 'jiankang_ph', name: '健康公共住宅', cat: 'public', gov: 'local', county: 'TPE', type: 'village', start: 2015, end: 2018,
+    desc: '台北市繼興隆公宅之後第二個落成的社會住宅，2018 年 6 月 1 日開放入住。開工年為概略值。' },
+  { id: 'desui_ph', name: '中和德穗安居社會住宅', cat: 'public', gov: 'local', county: 'NTP', type: 'village', start: 2025, end: null,
+    desc: '1 幢 2 棟、地上 14 層共 339 戶的社會住宅，預計 2029 年完工。' },
+  { id: 'tnam1', name: '臺南市美術館一館', cat: 'public', gov: 'local', county: 'TNN', type: 'cyart', start: 2015, end: 2018,
+    desc: '修復 1931 年的臺南警察署作為館舍，外牆恢復原本的黃色，2018 年 10 月開始營運。開工年為概略值。' },
+  { id: 'th61_cha', name: '台 61 線西濱快速公路（彰化段全線通車）', cat: 'transport', gov: 'central', county: 'CHA', type: 'interchange', start: 2010, end: 2019,
+    desc: '被稱為「窮人高速公路」的西部濱海快速公路，彰化芳苑到大城段在 2019 年 12 月通車，彰化段全線完工。開工年為概略值。' },
+  { id: 'th61_hsz', name: '台 61 線鳳鼻—香山段（補足斷鏈）', cat: 'transport', gov: 'central', county: 'HSZ', type: 'interchange', start: 2025, end: null,
+    desc: '台 61 線唯一的斷鏈路段，約 10 公里，目前要借道台 15 線，預計 2034–2035 年完工。開工年為概略值。' },
+
+  // ── 第十五批：能源、水利、機場 ──
+  { id: 'formosa1', name: '海洋竹南離岸風場', cat: 'energy', gov: 'private', county: 'MIA', type: 'windfarm', start: 2017, end: 2019,
+    desc: '台灣第一座商業規模離岸風場，在竹南龍鳳漁港外海；2017 年豎立示範風機，2019 年 11 月啟用，共 22 座風機、128 MW。' },
+  { id: 'tpc_owf1', name: '台電離岸風電一期', cat: 'energy', gov: 'central', county: 'CHA', type: 'windfarm', start: 2019, end: 2021,
+    desc: '彰化芳苑外海，21 座風機、裝置容量 109.2 MW，2021 年底正式商轉。開工年為概略值。' },
+  { id: 'gch_owf', name: '大彰化離岸風場', cat: 'energy', gov: 'private', county: 'CHA', type: 'windfarm', start: 2020, end: 2025,
+    desc: '沃旭能源開發的離岸風場群，各階段完工併網後總裝置容量約 1.82 GW，可供約 200 萬戶家庭用電。年份為概略值。' },
+  { id: 'tc_lng', name: '台中液化天然氣接收站（中油二接）', cat: 'energy', gov: 'central', county: 'TXG', type: 'lng', start: 2005, end: 2009,
+    desc: '台中港的第二座 LNG 接收站，2009 年 7 月啟用；三期擴建施工中、四期規劃中，完成後年處理量可達 1300 萬噸。開工年為概略值。' },
+  { id: 'gt_lng', name: '觀塘第三天然氣接收站', cat: 'energy', gov: 'central', county: 'TYN', type: 'lng', start: 2019, end: 2025,
+    desc: '桃園觀塘工業區的第三座 LNG 接收站，經過藻礁保育爭議，2025 年底試運轉並逐步商轉。開工年為概略值。' },
+  { id: 'zw_pipe', name: '曾文南化聯通管', cat: 'energy', gov: 'central', county: 'TNN', type: 'waterpipe', start: 2021, end: 2024,
+    desc: '連接曾文水庫和南化水庫的輸水管，讓水可以調度送到高雄，工程進度超前，2024 年完工。開工年為概略值。' },
+  { id: 'khh_terminal', name: '高雄國際機場新航廈', cat: 'transport', gov: 'central', county: 'KHH', type: 'airport', start: 2025, end: null,
+    desc: '總經費約 880 億元、分兩期興建，完成後年運量 1650 萬人次；第一期預計 2032 年前完工。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

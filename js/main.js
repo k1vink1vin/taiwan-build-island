@@ -99,21 +99,40 @@ const RING_C = ringCs.reduce((v, c) => v.add(c.anchor), new THREE.Vector2()).div
 const spans = ringCs.map(c => c.R * 1.15 + GAP / 2);
 const spanTotal = spans.reduce((t, x) => t + 2 * x, 0);
 const avgDist = ringCs.reduce((t, c) => t + c.anchor.distanceTo(RING_C), 0) / ringCs.length;
-const RING_R = Math.max(spanTotal / (Math.PI * 2), avgDist * 0.9);
+const RING_R = Math.max(spanTotal / (Math.PI * 2) * 1.12, avgDist);
 // 依原本的繞行方向（順時針或逆時針）
 let area2 = 0; ringCs.forEach((c, i) => { const n = ringCs[(i + 1) % ringCs.length]; area2 += (c.anchor.x - RING_C.x) * (n.anchor.y - RING_C.y) - (n.anchor.x - RING_C.x) * (c.anchor.y - RING_C.y); });
 const RING_DIR = Math.sign(area2) || 1;
-const RING_A0 = Math.atan2(ringCs[0].anchor.y - RING_C.y, ringCs[0].anchor.x - RING_C.x);
-let cum = 0;
+// 每個縣市保留原本的方位角，只在島太擠時沿著圓推開
+const geoA = []; let prev = null;
+for (const c of ringCs) {
+  let a = Math.atan2(c.anchor.y - RING_C.y, c.anchor.x - RING_C.x);
+  if (prev !== null) while ((a - prev) * RING_DIR <= 0) a += RING_DIR * Math.PI * 2;
+  geoA.push(a); prev = a;
+}
+const ang = geoA.slice(), n = ang.length;
+for (let it = 0; it < 2000; it++) {
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, wrap = j === 0 ? RING_DIR * Math.PI * 2 : 0;
+    const gap = (ang[j] + wrap - ang[i]) * RING_DIR, need = (spans[i] + spans[j]) / RING_R;
+    if (gap < need) { const d = (need - gap) / 2 * RING_DIR; ang[i] -= d; ang[j] += d; }
+  }
+  for (let i = 0; i < n; i++) ang[i] += (geoA[i] - ang[i]) * 0.01;
+}
+const RING_A0 = ang[0];
+const oldPos = new Map();
 ringCs.forEach((c, i) => {
-  if (i) cum += spans[i - 1] + spans[i];
-  c.ringAngle = RING_A0 + RING_DIR * Math.PI * 2 * cum / spanTotal;
+  oldPos.set(c, c.anchor.clone());
+  c.ringAngle = ang[i];
   c.anchor = new THREE.Vector2(RING_C.x + Math.cos(c.ringAngle) * RING_R, RING_C.y + Math.sin(c.ringAngle) * RING_R);
   c.pos = c.anchor.clone(); c.fixed = true;
 });
-// 其他縣市：依圓的大小等比例放大，維持相對位置
-const scaleK = RING_R / avgDist;
-for (const c of counties) if (!c.fixed) { c.anchor = RING_C.clone().add(c.anchor.clone().sub(RING_C).multiplyScalar(scaleK)); c.pos = c.anchor.clone(); }
+// 其他縣市跟著附近的環線縣市一起移動
+for (const c of counties) if (!c.fixed) {
+  let ws = 0; const shift = new THREE.Vector2();
+  for (const r of ringCs) { const o = oldPos.get(r), w = 1 / Math.pow(c.anchor.distanceTo(o) + 5, 2); ws += w; shift.add(r.anchor.clone().sub(o).multiplyScalar(w)); }
+  c.anchor = c.anchor.clone().add(shift.divideScalar(ws)); c.pos = c.anchor.clone();
+}
 for (let it = 0; it < 1200; it++) {
   const grow = Math.min(1, 0.15 + it / 700);
   for (let i = 0; i < counties.length; i++) for (let j = i + 1; j < counties.length; j++) {

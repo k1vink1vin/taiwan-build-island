@@ -561,8 +561,8 @@ const EARLY = [
   // ── 第十三批：使用者表單建議（#1–#3）與建設較少的縣市 ──
   { id: 'greenring', name: '綠環塔（南山 A21）', cat: 'commerce', gov: 'private', county: 'TPE', type: 'ringtower', start: 2023, end: null,
     desc: '信義區高約 232 公尺、地上 43 層的圓柱形商辦大樓，外牆是玻璃帷幕，中段有一圈環狀露天平台，預計 2028 年完工。開工年為概略值。' },
-  { id: 'tc_diamond', name: '台中之鑽（台中商銀總部大樓）', cat: 'commerce', gov: 'private', county: 'TXG', type: 'diamond', start: 2020, end: null,
-    desc: 'Aedas 設計、高 225 公尺、地上 38 層地下 10 層，造型取自「聚寶盆」，將引進全台第一家 JW 萬豪酒店，即將完工。開工年為概略值。' },
+  { id: 'tc_diamond', name: '台中之鑽（台中商銀總部大樓）', cat: 'commerce', gov: 'private', county: 'TXG', type: 'diamond', start: 2020, end: 2024,
+    desc: 'Aedas 設計、高 225 公尺、地上 38 層地下 10 層，造型取自「聚寶盆」，2024 年完工，是台中最高的大樓，引進全台第一家 JW 萬豪酒店。開工年為概略值。' },
   { id: 'gateway', name: '未來之心 Gateway Plaza', cat: 'commerce', gov: 'private', county: 'HSQ', type: 'gateway', start: 2023, end: null,
     desc: '高鐵新竹站旁、總投資約 155 億元的雙塔購物中心與商辦，第一期（北棟）最快 2027 年啟用，第二期約 2029–2030 年完工。開工年為概略值。' },
   { id: 'dl_welfare', name: '斗六市多功能社福大樓', cat: 'public', gov: 'local', county: 'YUN', type: 'hospital', start: 2024, end: 2026,

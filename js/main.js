@@ -550,6 +550,22 @@ for (const c of counties) {
   }
 }
 const inZone = (c, x, z, r) => c.zones.some(q => Math.abs(x - q.x) < q.w / 2 + r && Math.abs(z - q.z) < q.d / 2 + r);
+// 檢查：園區互相重疊、被路網穿過、超出島嶼的數量（給除錯用）
+window.__zoneStats = (() => {
+  const out = { overlap: [], route: [], offIsland: [] };
+  for (const c of counties) {
+    const zs = c.zones;
+    for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
+      const a = zs[i], b = zs[j];
+      if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.z - b.z) < (a.d + b.d) / 2) out.overlap.push(`${c.name}:${a.cat}/${b.cat}`);
+    }
+    for (const z of zs) {
+      if (c.near.some(sp => Math.abs(sp.x - z.x) < z.w / 2 + sp.w / 2 && Math.abs(sp.z - z.z) < z.d / 2 + sp.w / 2)) out.route.push(`${c.name}:${z.cat}`);
+      if (![[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([sx, sz]) => inIsland(c, z.x + sx * z.w / 2, z.z + sz * z.d / 2, 0))) out.offIsland.push(`${c.name}:${z.cat}`);
+    }
+  }
+  return out;
+})();
 
 // ═════════ 5. 國旗、縣市府、地貌 ═════════
 function findSpot(c, clear, prefer = 0) {

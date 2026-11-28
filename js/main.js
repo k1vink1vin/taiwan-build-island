@@ -66,7 +66,7 @@ scene.add(sea);
 
 // ═════════ 1. 縣市島國 ═════════
 const ZGAP = 2.6;           // 園區之間的間隔
-const CORE = 6.5;           // 島中央保留給路網通過的半徑
+const CORE = 10;            // 島中央保留給路網通過的半徑
 // 把園區緊密排好（不重疊、避開中央），回傳最遠角落到中心的距離
 function packZones(zones) {
   const placed = [];
@@ -156,6 +156,11 @@ for (const c of counties) if (!c.fixed) {
   let ws = 0; const shift = new THREE.Vector2();
   for (const r of ringCs) { const o = oldPos.get(r), w = 1 / Math.pow(c.anchor.distanceTo(o) + 5, 2); ws += w; shift.add(r.anchor.clone().sub(o).multiplyScalar(w)); }
   c.anchor = c.anchor.clone().add(shift.divideScalar(ws)); c.pos = c.anchor.clone();
+  // 離島一定在環的外側
+  if (c.outlying) {
+    const d = c.anchor.clone().sub(RING_C), need = RING_R + Math.max(...ringCs.map(r => r.R)) + c.R + GAP * 2;
+    if (d.length() < need) { c.anchor = RING_C.clone().add(d.setLength(need)); c.pos = c.anchor.clone(); }
+  }
 }
 for (let it = 0; it < 1200; it++) {
   const grow = Math.min(1, 0.15 + it / 700);

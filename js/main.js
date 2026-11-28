@@ -65,8 +65,7 @@ sea.receiveShadow = true;
 scene.add(sea);
 
 // ═════════ 1. 縣市島國 ═════════
-// 中央主辦的建設都放到中央島；其他依所在縣市
-const placeOf = p => (p.gov === 'central' ? 'CEN' : p.county);
+const placeOf = p => p.county;
 const plotProjects = PROJECTS.filter(p => !p.route);
 const counties = COUNTIES.map((c, i) => {
   const plots = plotProjects.filter(p => placeOf(p) === c.id);
@@ -92,19 +91,43 @@ const inIsland = (c, x, z, margin = 0) => {
 };
 const countyAt = (x, z) => counties.find(c => Math.abs(x - c.pos.x) < c.R * 1.2 && Math.abs(z - c.pos.y) < c.R * 1.2 && inIsland(c, x, z));
 
-// 把島推開，保持大致的地理位置：島從小慢慢長大，彼此相對位置才不會亂掉
+// 環島鐵路是一個正圓：沿線縣市依順序排在圓周上，其他縣市照相對位置放在圓內或圓外
+const TRA_IDS = NETWORK.find(r => r.loop).counties;
+const ringSet = new Set(TRA_IDS);
+const ringCs = TRA_IDS.map(id => byId[id]);
+const RING_C = ringCs.reduce((v, c) => v.add(c.anchor), new THREE.Vector2()).divideScalar(ringCs.length);
+const spans = ringCs.map(c => c.R * 1.15 + GAP / 2);
+const spanTotal = spans.reduce((t, x) => t + 2 * x, 0);
+const avgDist = ringCs.reduce((t, c) => t + c.anchor.distanceTo(RING_C), 0) / ringCs.length;
+const RING_R = Math.max(spanTotal / (Math.PI * 2), avgDist * 0.9);
+// 依原本的繞行方向（順時針或逆時針）
+let area2 = 0; ringCs.forEach((c, i) => { const n = ringCs[(i + 1) % ringCs.length]; area2 += (c.anchor.x - RING_C.x) * (n.anchor.y - RING_C.y) - (n.anchor.x - RING_C.x) * (c.anchor.y - RING_C.y); });
+const RING_DIR = Math.sign(area2) || 1;
+const RING_A0 = Math.atan2(ringCs[0].anchor.y - RING_C.y, ringCs[0].anchor.x - RING_C.x);
+let cum = 0;
+ringCs.forEach((c, i) => {
+  if (i) cum += spans[i - 1] + spans[i];
+  c.ringAngle = RING_A0 + RING_DIR * Math.PI * 2 * cum / spanTotal;
+  c.anchor = new THREE.Vector2(RING_C.x + Math.cos(c.ringAngle) * RING_R, RING_C.y + Math.sin(c.ringAngle) * RING_R);
+  c.pos = c.anchor.clone(); c.fixed = true;
+});
+// 其他縣市：依圓的大小等比例放大，維持相對位置
+const scaleK = RING_R / avgDist;
+for (const c of counties) if (!c.fixed) { c.anchor = RING_C.clone().add(c.anchor.clone().sub(RING_C).multiplyScalar(scaleK)); c.pos = c.anchor.clone(); }
 for (let it = 0; it < 1200; it++) {
   const grow = Math.min(1, 0.15 + it / 700);
   for (let i = 0; i < counties.length; i++) for (let j = i + 1; j < counties.length; j++) {
     const a = counties[i], b = counties[j];
+    if (a.fixed && b.fixed) continue;
     const d = b.pos.clone().sub(a.pos); const L = d.length() || 0.01;
-    const need = ((a.R + b.R) * 1.15 + GAP) * grow;
+    const need = ((a.R + b.R) * 1.15 + GAP) * (a.fixed || b.fixed ? 1 : grow);
     if (L < need) {
-      const wa = b.R / (a.R + b.R), wb = a.R / (a.R + b.R);   // 小島讓大島
+      let wa = b.R / (a.R + b.R), wb = a.R / (a.R + b.R);
+      if (a.fixed) { wa = 0; wb = 1; } if (b.fixed) { wa = 1; wb = 0; }
       d.multiplyScalar((need - L) / L); a.pos.sub(d.clone().multiplyScalar(wa)); b.pos.add(d.clone().multiplyScalar(wb));
     }
   }
-  if (it < 1000) for (const c of counties) c.pos.lerp(c.anchor, 0.02);
+  if (it < 1000) for (const c of counties) if (!c.fixed) c.pos.lerp(c.anchor, 0.02);
 }
 
 const sandMat = mat('#e8d49c');
@@ -132,33 +155,13 @@ const STYLE = {
   road:    { y: TOP + 1.0, w: 1.9, off: 0.8, deck: '#5b5e62', pillar: 0.6 },
   mrt:     { y: TOP + 2.3, w: 1.2, off: 6.8, deck: '#d7d1e0', pillar: 0.5 },
 };
-// 環島鐵路：用平滑的環（傅立葉曲線）繞過沿線縣市
+// 環島鐵路：正圓
 function ringCurve(ids) {
-  const P = ids.map(id => byId[id].pos);
-  const cx = P.reduce((t, p) => t + p.x, 0) / P.length, cz = P.reduce((t, p) => t + p.y, 0) / P.length;
-  const th = P.map(p => Math.atan2(p.y - cz, p.x - cx)), rr = P.map(p => Math.hypot(p.x - cx, p.y - cz));
-  const H = 4, n = 1 + 2 * H;
-  const row = a => { const r = [1]; for (let k = 1; k <= H; k++) r.push(Math.cos(k * a), Math.sin(k * a)); return r; };
-  const A = Array.from({ length: n }, () => new Array(n).fill(0)), b = new Array(n).fill(0);
-  th.forEach((a, i) => { const r = row(a); for (let u = 0; u < n; u++) { b[u] += r[u] * rr[i]; for (let v = 0; v < n; v++) A[u][v] += r[u] * r[v]; } });
-  for (let u = 1; u < n; u++) A[u][u] += 0.4;                    // 一點點平滑
-  for (let c = 0; c < n; c++) {                                   // 高斯消去
-    let m = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[m][c])) m = r;
-    [A[c], A[m]] = [A[m], A[c]]; [b[c], b[m]] = [b[m], b[c]];
-    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
-  }
-  const coef = b.map((v, i) => v / A[i][i]);
-  const base = a => row(a).reduce((t, v, i) => t + v * coef[i], 0);
-  // 每個縣市的通過點：往平滑的環靠，但離縣市中心不超過島半徑的 0.25 倍 → 環一定穿過每座島
-  const way = P.map((p, i) => {
-    const a = th[i], rb = base(a);
-    const ring = new THREE.Vector2(cx + Math.cos(a) * rb, cz + Math.sin(a) * rb);
-    const d = ring.clone().sub(p), lim = byId[ids[i]].R * 0.25;
-    if (d.length() > lim) d.setLength(lim);
-    return new THREE.Vector3(p.x + d.x, 0, p.y + d.y);
-  });
-  const curve = new THREE.CatmullRomCurve3(way, true, 'centripetal');
-  return { curve, knot: i => i / way.length };
+  const N = 180, a0 = byId[ids[0]].ringAngle, pts = [];
+  for (let i = 0; i < N; i++) { const a = a0 + RING_DIR * i / N * Math.PI * 2; pts.push(new THREE.Vector3(RING_C.x + Math.cos(a) * RING_R, 0, RING_C.y + Math.sin(a) * RING_R)); }
+  const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
+  const knot = i => { let d = (byId[ids[i]].ringAngle - a0) * RING_DIR; d = ((d % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return d / (Math.PI * 2); };
+  return { curve, knot };
 }
 function makeCurve(ids, closed = false) {
   if (closed) return ringCurve(ids);
@@ -576,7 +579,7 @@ for (const c of counties) {
   // 縣市名稱
   const div = document.createElement('div');
   div.className = 'county-label'; div.style.setProperty('--c', c.flag);
-  div.innerHTML = `<span class="flag"></span>${c.name}<small>${PROJECTS.filter(p => (p.route ? 'CEN' : placeOf(p)) === c.id).length}</small>`;
+  div.innerHTML = `<span class="flag"></span>${c.name}<small>${PROJECTS.filter(p => p.county === c.id).length}</small>`;
   div.onclick = () => selectCounty(c);
   const lab = new CSS2DObject(div); lab.position.set(-1, 8.4, -1.2); g.add(lab);
   countyLabels.push({ lab, div, c });
@@ -740,7 +743,7 @@ for (const s of SEA_AIR) {
 }
 
 // ═════════ 7. 時間軸、篩選、介面 ═════════
-const items = [...plotItems, ...routeItems.map(r => ({ ...r, county: byId.CEN, isRoute: true }))];
+const items = [...plotItems, ...routeItems.map(r => ({ ...r, county: byId[r.p.county], isRoute: true }))];
 for (const it of items) {
   const div = document.createElement('div');
   div.className = 'label'; div.style.setProperty('--c', CATEGORIES[it.p.cat].color);
@@ -791,7 +794,7 @@ const listEl = document.getElementById('list');
 function renderList() {
   listEl.innerHTML = '';
   let any = false;
-  for (const c of [byId.CEN, ...counties.filter(x => !x.central)]) {
+  for (const c of counties) {
     const catOrder = Object.keys(CATEGORIES);
     const its = items.filter(it => it.county === c && passes(it))
       .sort((a, b) => (!!a.isRoute - !!b.isRoute) || (catOrder.indexOf(a.p.cat) - catOrder.indexOf(b.p.cat)) || ((a.p.end || 9999) - (b.p.end || 9999)));
@@ -812,7 +815,7 @@ function renderList() {
       }
       const li = document.createElement('li');
       li.style.setProperty('--c', CATEGORIES[it.p.cat].color);
-      li.innerHTML = `<span class="dot"></span><span class="nm">${it.p.name}</span>${it.county.central ? `<span class="gov">${byId[it.p.county].short}</span>` : ''}<span class="yr ${it.state}">${stLabel(it.p, it.state)}</span>`;
+      li.innerHTML = `<span class="dot"></span><span class="nm">${it.p.name}</span>${it.p.gov === 'central' ? '<span class="gov">中央</span>' : ''}<span class="yr ${it.state}">${stLabel(it.p, it.state)}</span>`;
       li.onclick = () => select(it);
       if (state.selected === it) li.classList.add('active');
       listEl.appendChild(li);
@@ -877,7 +880,6 @@ function showInfo(it) {
     <h2>${p.name}</h2>
     <div class="meta">
       <button class="cty" style="--f:${ct.flag}" title="實際所在縣市"><span class="flag"></span>📍 ${ct.name}</button>
-      ${p.gov === 'central' ? '<button class="cty cen" style="--f:#1f3f7a"><span class="flag"></span>中央島</button>' : ''}
       <span class="badge ${s}">${s === 'done' ? '已完成' : p.planned ? '規劃中' : '施工中'}</span>
       ${p.route ? '<span class="badge net">中央路網</span>' : `<span class="badge zone" style="--z:${c.color}">${c.zone}</span>`}
     </div>
@@ -890,7 +892,6 @@ function showInfo(it) {
     <a class="fix" target="_blank" rel="noopener" href="${REPO}/issues/new?template=fix-project.yml&title=${encodeURIComponent('[資料修正] ' + p.name)}">資料有誤？回報修正 ↗</a>`;
   infoEl.querySelector('.close').onclick = () => select(null);
   infoEl.querySelector('.cty').onclick = () => selectCounty(ct);
-  infoEl.querySelector('.cty.cen')?.addEventListener('click', () => selectCounty(byId.CEN));
   infoEl.classList.add('show');
 }
 function showNetwork(n) {

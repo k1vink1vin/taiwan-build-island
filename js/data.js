@@ -21,8 +21,6 @@ export const GOV = {
 // lon/lat：島在地圖上的大概位置（離島有往本島拉近）
 // ground：地面顏色  flag：國旗／國界顏色  biome：地貌風格  short：旗子上的字
 export const COUNTIES = [
-  // 中央島：所有由中央政府主辦的建設都集中在這裡（卡片上會標示實際所在縣市）
-  { id: 'CEN', name: '中央島', short: '中央', lon: 119.85, lat: 24.15, ground: '#c9dcc0', flag: '#1f3f7a', biome: 'capital', central: true },
   { id: 'KEE', name: '基隆市', short: '基隆', lon: 121.76, lat: 25.15, ground: '#9fc58a', flag: '#1d6fb8', biome: 'harbor' },
   { id: 'TPE', name: '臺北市', short: '北市', lon: 121.56, lat: 25.06, ground: '#b5d39a', flag: '#c8102e', biome: 'metro' },
   { id: 'NTP', name: '新北市', short: '新北', lon: 121.38, lat: 24.98, ground: '#a3cf8c', flag: '#0a8f5a', biome: 'city' },

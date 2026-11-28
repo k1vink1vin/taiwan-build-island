@@ -305,7 +305,7 @@ function gates(pts, y, w, group) {
 const network = new THREE.Group(); scene.add(network);
 const netItems = [];
 for (const r of NETWORK) {
-  const st = STYLE[r.kind];
+  const st = { ...STYLE[r.kind], ...(r.off != null ? { off: r.off } : {}) };
   const { curve, knot } = makeCurve(r.counties, r.loop);
   const pts = sample(curve, 0, 1, st.off);
   routeLookup[r.id] = { curve, knot, st, ids: r.counties, pts };

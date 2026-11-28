@@ -250,3 +250,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #panel { max-height: calc(100vh - 190px); }
   #timeline { width: min(720px, calc(100vw - 480px)); }
 }
+.county-label small { font-weight: 500; opacity: 0.85; font-size: 0.85em; margin-left: 2px; }

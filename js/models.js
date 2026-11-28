@@ -127,6 +127,7 @@ export const CAB = {
   sanying:  { body: '#eef3f6', mask: '#2f87b8', stripe: '#77c4e0', slope: 0.5 },  // 三鶯線
   tram:     { body: '#f4f6f6', mask: '#2b3238', slope: 0.7, round: true, tall: true }, // 輕軌電車
   tra:      { body: '#f2f2f0', mask: '#2b2f33', stripe: '#f08c1a', slope: 0.45 }, // 台鐵電聯車
+  wenhu:    { body: '#f1f1ee', mask: '#3a3f45', stripe: '#c48c31', slope: 0.25 }, // 文湖線
 };
 // 一節車頭車廂（車頭朝 +x）
 export function cabCar(style, { len = 1.6, w = 0.6, h = 0.62, stripe } = {}) {
@@ -1138,7 +1139,7 @@ B.aquarium = (p, g) => {
   body.position.set(0, 1.5, -1); body.scale.z = 0.7; body.castShadow = true; g.add(body);
   const cap = cyl(3.05, 3.05, 0.15, M.white(), 32, 0, 3, -1); cap.scale.z = 0.7; g.add(cap);
   for (let y = 0.6; y < 3; y += 0.6) { const w = new THREE.Mesh(new THREE.TorusGeometry(3.02, 0.03, 4, 40, Math.PI * 1.2), mat('#7fd0f0', { emissive: '#2c7ea8', emissiveIntensity: 0.4 })); w.rotation.set(Math.PI / 2, 0, -Math.PI * 0.6 + Math.PI / 2); w.scale.y = 0.7; w.position.set(0, y, -1); g.add(w); }
-  g.add(sign('Xpark', 1.8, 0.45, 0, 1.4, 1.15, 0, '#0c2d48', '#7fe0ff'));
+  g.add(sign(p.sign || 'Xpark', 1.8, 0.45, 0, 1.4, 1.15, 0, '#0c2d48', '#7fe0ff'));
 };
 
 B.trench = (p, g, T) => {
@@ -1192,6 +1193,49 @@ B.hengshan = (p, g) => {
   const roof = box(6.6, 0.2, 3.6, mat('#1f2326'), 0, 1.4, -1.6); roof.rotation.x = 0.16; g.add(roof);
   add(g, box(5.6, 0.8, 0.05, M.darkGlass(), 0, 0.2, -0.08));
   g.add(tree(3.2, 2.4), tree(3.4, 1));
+};
+
+// 台北 101：竹節造型
+B.taipei101 = (p, g) => {
+  add(g, plaza(8, 8));
+  const m = mat('#6fa3a0', { metalness: 0.4, roughness: 0.3 });
+  add(g, box(5, 1.4, 4.4, facadeMat('#cfd8d6', '#4f7a78', 10, 2, 0.12), 0, 0, 0.6), box(2.6, 2.4, 2.6, m, 0, 0, -0.6));
+  for (let i = 0; i < 8; i++) { const sg = cyl(1.35, 1.05, 1.3, m, 4, 0, 2.4 + i * 1.3, -0.6); sg.rotation.y = Math.PI / 4; g.add(sg); }
+  add(g, box(0.9, 1.2, 0.9, m, 0, 12.8, -0.6), cyl(0.06, 0.15, 3, M.steel(), 6, 0, 14, -0.6));
+};
+// 臺北小巨蛋：橢圓形量體＋斜屋頂
+B.arena = (p, g) => {
+  add(g, plaza(8, 8));
+  const b = cyl(3.2, 3.2, 2.2, facadeMat('#d4d8db', '#6c8597', 20, 3, 0.15), 24); b.scale.z = 0.72; g.add(b);
+  const r = cyl(3.35, 3.35, 0.35, mat('#a7b0b6', { metalness: 0.4 }), 24, 0, 2.2, 0); r.scale.z = 0.75; r.rotation.x = 0.06; g.add(r);
+  g.add(tree(-3.4, 3.3), tree(3.4, 3.3), tree(-3.4, -3.3), tree(3.4, -3.3));
+};
+// 高雄世運主場館：C 字形龍身看台，屋頂是太陽能板
+B.stadium = (p, g) => {
+  add(g, lawn(8, 8));
+  const field = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), M.grass()); field.rotation.x = -Math.PI / 2; field.scale.y = 0.7; field.position.y = 0.06; g.add(field);
+  const track = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.6, 32), mat('#c0533f')); track.rotation.x = -Math.PI / 2; track.scale.y = 0.75; track.position.y = 0.05; g.add(track);
+  for (let i = 0; i < 3; i++) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(2.8 + i * 0.35, 2.8 + i * 0.35, 0.4 + i * 0.4, 32, 1, true, Math.PI * 0.35, Math.PI * 1.6), mat('#d8dadc', { side: THREE.DoubleSide }));
+    st.scale.z = 0.8; st.position.y = (0.4 + i * 0.4) / 2; g.add(st);
+  }
+  // 螺旋狀的太陽能板屋頂（龍鱗）
+  for (let i = 0; i < 26; i++) {
+    const a = Math.PI * 0.35 + i / 26 * Math.PI * 1.6;
+    const panel = box(0.9, 0.05, 0.9, mat('#2f4f8a', { metalness: 0.5, roughness: 0.25 }), Math.sin(a) * 3.6, 1.9 + Math.sin(i * 0.5) * 0.15, Math.cos(a) * 2.9);
+    panel.rotation.y = a; panel.rotation.x = -0.35; g.add(panel);
+  }
+};
+// 國立傳統藝術中心：傳統街屋
+B.oldstreet = (p, g) => {
+  add(g, plaza(8, 8, 0, 0, '#d9cbb0'), water(8.2, 1.4, 0, 3.3));
+  for (const z of [-2.4, 0.6]) for (let i = 0; i < 4; i++) {
+    const x = -3 + i * 2;
+    add(g, box(1.7, 1, 1.6, mat(i % 2 ? '#c9b48e' : '#b85a40'), x, 0, z));
+    const roof = extrude([[-0.95, 0], [0.95, 0], [0, 0.6]], 1.8, mat('#6b4a30')); roof.position.set(x, 1, z - 0.9); g.add(roof);
+    add(g, box(0.5, 0.6, 0.02, mat('#7a3b2a'), x, 0, z + 0.81));
+  }
+  for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), mat('#e94f3a', { emissive: '#b8321e', emissiveIntensity: 0.6 })); l.position.set(-3 + i * 1.2, 1.3, -0.9); g.add(l); }
 };
 
 // ───────── 施工中：鷹架＋塔吊 ─────────

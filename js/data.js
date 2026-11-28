@@ -21,6 +21,8 @@ export const GOV = {
 // lon/lat：島在地圖上的大概位置（離島有往本島拉近）
 // ground：地面顏色  flag：國旗／國界顏色  biome：地貌風格  short：旗子上的字
 export const COUNTIES = [
+  // 中央島：所有由中央政府主辦的建設都集中在這裡（卡片上會標示實際所在縣市）
+  { id: 'CEN', name: '中央島', short: '中央', lon: 119.85, lat: 24.15, ground: '#c9dcc0', flag: '#1f3f7a', biome: 'capital', central: true },
   { id: 'KEE', name: '基隆市', short: '基隆', lon: 121.76, lat: 25.15, ground: '#9fc58a', flag: '#1d6fb8', biome: 'harbor' },
   { id: 'TPE', name: '臺北市', short: '北市', lon: 121.56, lat: 25.06, ground: '#b5d39a', flag: '#c8102e', biome: 'metro' },
   { id: 'NTP', name: '新北市', short: '新北', lon: 121.38, lat: 24.98, ground: '#a3cf8c', flag: '#0a8f5a', biome: 'city' },
@@ -363,4 +365,44 @@ const MORE = [
     desc: '桃園市立美術館的分館，是全台第一座以書法為主題的公立美術館，2021 年開館。' },
 ];
 
-export const PROJECTS = [...BASE, ...MORE];
+// ───── 2000–2009 年的建設 ─────
+const EARLY = [
+  // 中央路網本身（network：對應 NETWORK 裡的路線）
+  { id: 'hsr_main', name: '台灣高鐵', cat: 'rail', gov: 'central', county: 'TPE', start: 2000, end: 2007, route: { network: 'hsr' },
+    desc: '台北到高雄的高速鐵路，2000 年動工、2007 年通車，南北最快約 90 分鐘。之後陸續加開南港、苗栗、彰化、雲林站。' },
+  { id: 'fwy5_main', name: '國道 5 號・雪山隧道', cat: 'transport', gov: 'central', county: 'ILA', start: 1991, end: 2006, route: { network: 'fwy5' },
+    desc: '台北到宜蘭的高速公路，雪山隧道長約 12.9 公里，2006 年通車。' },
+  { id: 'fwy6_main', name: '國道 6 號（水沙連高速公路）', cat: 'transport', gov: 'central', county: 'NAN', start: 2002, end: 2009, route: { network: 'fwy6' },
+    desc: '從台中霧峰到南投埔里的高速公路，2009 年全線通車。' },
+
+  { id: 't2', name: '桃園機場第二航廈', cat: 'transport', gov: 'central', county: 'TYN', type: 'airport', start: 1996, end: 2000,
+    desc: '桃園機場的第二座航廈，2000 年啟用。' },
+  { id: 'tpe101', name: '台北 101', cat: 'landmark', gov: 'private', county: 'TPE', type: 'taipei101', start: 1999, end: 2004,
+    desc: '高 508 公尺，造型取自竹節，2004 年完工時是世界第一高樓。' },
+  { id: 'neihu', name: '台北捷運內湖線', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#c48c31', cab: 'wenhu', start: 2002, end: 2009,
+    desc: '文湖線從中山國中延伸到內湖、南港展覽館的高架中運量捷運，2009 年通車。' },
+  { id: 'luzhou', name: '台北捷運蘆洲線', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#f8b61c', underground: true, start: 2000, end: 2010,
+    desc: '中和新蘆線的蘆洲支線，2010 年通車。' },
+  { id: 'arena', name: '臺北小巨蛋', cat: 'public', gov: 'local', county: 'TPE', type: 'arena', start: 2001, end: 2005,
+    desc: '可以容納約 1 萬 5 千人的室內體育館和演唱會場地，2005 年啟用。' },
+  { id: 'miramar', name: '美麗華百樂園', cat: 'commerce', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'lifestyle', color: '#e2d9c6', sign: '美麗華', ferris: true }, start: 2002, end: 2004,
+    desc: '大直的購物中心，屋頂有一座大摩天輪，2004 年開幕。' },
+  { id: 'qsquare', name: '京站時尚廣場', cat: 'commerce', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'box', color: '#cfd3d6', sign: 'Q Square' }, start: 2007, end: 2009,
+    desc: '台北轉運站上方的購物中心，2009 年底開幕。' },
+  { id: 'khmrt', name: '高雄捷運紅線・橘線', cat: 'rail', gov: 'local', county: 'KHH', type: 'metro', line: '#e2231a', cab: 'kh', underground: true, start: 2001, end: 2008,
+    desc: '高雄的第一套捷運系統，紅線和橘線在 2008 年通車，美麗島站有「光之穹頂」。' },
+  { id: 'dream', name: '統一夢時代購物中心', cat: 'commerce', gov: 'private', county: 'KHH', type: 'mall', mall: { style: 'lifestyle', color: '#e6dccb', sign: '夢時代', ferris: true }, start: 2005, end: 2007,
+    desc: '高雄前鎮的大型購物中心，屋頂有 Hello Kitty 摩天輪，2007 年開幕。' },
+  { id: 'wgs', name: '高雄世運主場館', cat: 'public', gov: 'local', county: 'KHH', type: 'stadium', start: 2006, end: 2009,
+    desc: '伊東豊雄設計，C 字形的看台像一條龍，屋頂鋪滿太陽能板，2009 年世運會主場館。' },
+  { id: 'tcbaseball', name: '臺中洲際棒球場', cat: 'public', gov: 'local', county: 'TXG', type: 'ballpark', start: 2004, end: 2006,
+    desc: '台中北屯的國際級棒球場，2006 年啟用。' },
+  { id: 'ncfta', name: '國立傳統藝術中心（宜蘭園區）', cat: 'public', gov: 'central', county: 'ILA', type: 'oldstreet', start: 1996, end: 2002,
+    desc: '在冬山河畔，重現傳統街屋和工藝的園區，2002 年開園。' },
+  { id: 'prehistory', name: '國立臺灣史前文化博物館', cat: 'public', gov: 'central', county: 'TTT', type: 'nmth', start: 1993, end: 2002,
+    desc: '介紹台灣史前文化和原住民族的博物館，2002 年開館。' },
+  { id: 'nmmba', name: '國立海洋生物博物館', cat: 'public', gov: 'central', county: 'PIF', type: 'aquarium', sign: '海生館', start: 1991, end: 2000,
+    desc: '屏東車城的海洋生物博物館，第一期在 2000 年開館。' },
+];
+
+export const PROJECTS = [...EARLY, ...BASE, ...MORE];

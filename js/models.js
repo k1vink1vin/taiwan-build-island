@@ -1238,6 +1238,31 @@ B.oldstreet = (p, g) => {
   for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), mat('#e94f3a', { emissive: '#b8321e', emissiveIntensity: 0.6 })); l.position.set(-3 + i * 1.2, 1.3, -0.9); g.add(l); }
 };
 
+// 阿里山林業鐵路：山坡上的之字形窄軌與紅色小火車
+B.forestrail = (p, g, T) => {
+  add(g, lawn(8, 8));
+  const hill = new THREE.Mesh(new THREE.ConeGeometry(3.4, 4.2, 8), mat('#4f8a45')); hill.position.set(-1, 2.1, -1.4); hill.castShadow = true; g.add(hill);
+  const pts = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 3.2; const r = 3.2 - i / 60 * 1.6; pts.push(new THREE.Vector3(-1 + Math.cos(a) * r, 0.1 + i / 60 * 2.6, -1.4 + Math.sin(a) * r)); }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.09, 4), mat('#6b4a30')));
+  const cars = [0, 1, 2].map(i => { const c = box(0.5, 0.32, 0.3, mat(i ? '#b9312a' : '#2b2f33')); g.add(c); return c; });
+  T.push(t => cars.forEach((c, i) => { const u = ((t * 0.04) % 1) * 0.9 + i * 0.012; const q = curve.getPointAt(Math.min(0.999, u)), d = curve.getTangentAt(Math.min(0.999, u)); c.position.set(q.x, q.y + 0.12, q.z); c.rotation.y = Math.atan2(-d.z, d.x); }));
+  for (const [x, z] of [[2.6, 2.4], [3.2, 0.8], [1.8, 3.2], [-3.2, 2.8]]) { const t = tree(x, z, 1.4, '#2f6b3a'); g.add(t); }
+  add(g, box(1.6, 0.9, 1, mat('#8b5e3c'), 2.4, 0, -2.8), box(1.8, 0.1, 1.2, mat('#5a3d28'), 2.4, 0.9, -2.8));
+};
+// 日月潭纜車：纜車塔、鋼索與車廂，下面是湖
+B.ropeway = (p, g, T) => {
+  add(g, water(8.2, 3.4, 0, 2.3), lawn(8, 4.8, 0, -1.6));
+  const towers = [[-3.2, -2.4, 1.2], [-0.6, -1.2, 2.6], [2.2, 0.2, 2.2]];
+  towers.forEach(([x, z, h]) => add(g, box(0.2, h, 0.2, M.steel(), x, 0, z), box(0.9, 0.1, 0.2, M.steel(), x, h, z)));
+  const m1 = new THREE.Mesh(new THREE.ConeGeometry(2, 3, 7), mat('#5c9a4f')); m1.position.set(-0.6, 1.5, -2.6); g.add(m1);
+  const cable = new THREE.CatmullRomCurve3(towers.map(([x, z, h]) => new THREE.Vector3(x, h, z)));
+  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(cable.getPoints(40)), new THREE.LineBasicMaterial({ color: '#333333' })));
+  add(g, box(1.4, 1, 1, M.white(), -3.2, 0, -2.4), box(1.4, 0.8, 1, M.white(), 2.6, 0, 0.2));
+  const cabs = [0, 0.33, 0.66].map((o, i) => { const c = box(0.35, 0.35, 0.35, mat(['#e94f64', '#f6c344', '#4fb0e0'][i])); g.add(c); return { c, o }; });
+  T.push(t => cabs.forEach(({ c, o }) => { const u = (t * 0.05 + o) % 1; const q = cable.getPointAt(u); c.position.set(q.x, q.y - 0.5, q.z); }));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));

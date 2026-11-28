@@ -445,6 +445,43 @@ const EARLY = [
     desc: '南港的大型購物中心，2019 年 5 月動工，受疫情影響延後，2025 年 3 月 20 日開幕。' },
   { id: 'lalaport_kh', name: 'LaLaport 高雄', cat: 'commerce', gov: 'private', county: 'KHH', type: 'mall', mall: { style: 'lifestyle', color: '#e6dfd2', sign: 'LaLaport' }, start: 2022, end: null,
     desc: '高雄的 LaLaport，預計 2026 年開幕。時程請以官方公告為準。' },
+
+  // ── 第五批 ──
+  { id: 'tsmc_rd', name: '台積電全球研發中心', cat: 'tech', gov: 'private', county: 'HSQ', type: 'fab', fab: { sign: 'R&D', small: true }, start: 2021, end: 2023,
+    desc: '新竹科學園區寶山一期的研發大樓，2023 年 7 月 28 日啟用，負責 2 奈米以下先進製程研發。開工年為概略值。' },
+  { id: 'eq921', name: '921 地震教育園區', cat: 'public', gov: 'central', county: 'TXG', type: 'nmth', start: 2001, end: 2004,
+    desc: '在霧峰光復國中原址保存車籠埔斷層和倒塌校舍，2004 年 9 月 21 日開放，二、三期在 2007 年完成。' },
+  { id: 'a22', name: '機場捷運延伸線（A22 老街溪站）', cat: 'rail', gov: 'central', county: 'TYN', type: 'metro', line: '#8246af', cab: 'tymrt', underground: true, start: 2014, end: 2023,
+    desc: '機場捷運從環北站往中壢延伸約 1.6 公里，2014 年開工、2023 年 7 月 31 日通車；之後還要延伸到 A23 中壢站。' },
+  { id: 'sogo_fx', name: '遠東 SOGO 復興館', cat: 'commerce', gov: 'private', county: 'TPE', type: 'mall', mall: { style: 'box', color: '#d5cdbd', sign: 'SOGO' }, start: 2004, end: 2006,
+    desc: '捷運忠孝復興站上方的百貨，2006 年 12 月開幕，和忠孝館、敦化館串成東區商圈。開工年為概略值。' },
+  { id: 'nanhui_rd', name: '台 9 線南迴公路拓寬改善', cat: 'transport', gov: 'central', county: 'TTT', type: 'tunnel', start: 2010, end: 2019,
+    desc: '屏東到台東的南迴公路拓寬，施工 9 年、2019 年 12 月完工；草埔到雙流段在 2023 年底通車。' },
+  { id: 'tn_blue', name: '台南捷運藍線（第一期）', cat: 'rail', gov: 'local', county: 'TNN', type: 'metro', line: '#1f6fb2', cab: 'tc', planned: true, start: 2026, end: null,
+    desc: '台南的第一條捷運，採單軌系統，基本設計已獲中央核定，正在招標，目標約 6 年後通車。' },
+  { id: 'nlpi', name: '國立公共資訊圖書館', cat: 'public', gov: 'central', county: 'TXG', type: 'ntplib', start: 2008, end: 2012,
+    desc: '台中五權南路的國家級公共圖書館新館，2012 年啟用，被國際圖書館協會聯合會列為「此生必去的圖書館」之一。開工年為概略值。' },
+  { id: 'ncpi', name: '國家攝影文化中心臺北館', cat: 'public', gov: 'central', county: 'TPE', type: 'cyart', start: 2015, end: 2021,
+    desc: '修復日治時期的大阪商船株式會社台北支店作為館舍，2021 年 4 月 20 日正式開館。' },
+  { id: 'hsr_ila', name: '高鐵延伸宜蘭', cat: 'rail', gov: 'central', county: 'ILA', planned: true, start: 2026, end: null,
+    route: { kind: 'hsr', counties: ['TPE', 'ILA'] },
+    desc: '從南港往東延伸到宜蘭，全長約 60 公里，2026 年 7 月行政院核定，預計 2029 年動工、2036–2037 年通車，台北到宜蘭約 28 分鐘。' },
+  { id: 'pt_hall', name: '屏東演藝廳', cat: 'public', gov: 'local', county: 'PIF', type: 'tmc', start: 2012, end: 2016,
+    desc: '屏東市的大型表演廳，2016 年 12 月開幕。開工年為概略值。' },
+
+  // ── 第六批 ──
+  { id: 'alishan', name: '阿里山林業鐵路全線復駛', cat: 'rail', gov: 'central', county: 'CYQ', type: 'forestrail', start: 2009, end: 2024,
+    desc: '2009 年莫拉克颱風後中斷，經過 15 年修復，2024 年 7 月 6 日全線通車。' },
+  { id: 'railmuseum', name: '國家鐵道博物館', cat: 'public', gov: 'central', county: 'TPE', type: 'cyart', start: 2016, end: 2025,
+    desc: '把原台北機廠修復成鐵道博物館，2016 年底啟動計畫，2025 年 7 月 31 日第一階段開館，假日有動態乘車體驗。' },
+  { id: 'ntp_park', name: '新北大都會公園', cat: 'public', gov: 'local', county: 'NTP', type: 'park', park: 'lakes', start: 2016, end: 2018,
+    desc: '在二重疏洪道內、橫跨三重、新莊、五股、蘆洲的大型公園，2018 年起陸續啟用溜滑梯、滑草場和主題遊樂區。開工年為概略值。' },
+  { id: 'puppet', name: '雲林布袋戲館', cat: 'public', gov: 'local', county: 'YUN', type: 'cyart', start: 2004, end: 2007,
+    desc: '把 1931 年的虎尾郡役所修復成布袋戲館，2007 年 11 月開館。開工年為概略值。' },
+  { id: 'nmmst', name: '國立海洋科技博物館', cat: 'public', gov: 'central', county: 'KEE', type: 'exhibit', start: 2007, end: 2014,
+    desc: '在基隆八斗子的北部火力發電廠舊址，2014 年開館。年份為概略值。' },
+  { id: 'sml_ropeway', name: '日月潭纜車', cat: 'transport', gov: 'private', county: 'NAN', type: 'ropeway', start: 2007, end: 2009,
+    desc: '連接日月潭和九族文化村的纜車，2009 年底開始營運，可以從空中看日月潭。開工年為概略值。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

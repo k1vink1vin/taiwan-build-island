@@ -1053,7 +1053,7 @@ function animate() {
   {
     let kx = panDir.x, kz = panDir.y;
     for (const k of held) { kx += KEYMAP[k][0]; kz += KEYMAP[k][1]; }
-    if (kx || kz) panBy(kx * dt * 0.9, kz * dt * 0.9);
+    if (kx || kz) panBy(kx * dt * 0.6, kz * dt * 0.6);
   }
   clampTarget();
   controls.update();

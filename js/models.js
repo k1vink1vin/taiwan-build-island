@@ -222,6 +222,140 @@ const B = {};
 
 // 捷運：高架（預設）或地下
 B.metro = (p, g, T) => {
+  const lc = p.line || '#888', style = p.cab || 'tpe';
+  if (p.underground) {
+    // 地下捷運：從隧道口駛出的大車頭
+    g.add(plaza(8, 8, 0, 0, '#d8d2c6'));
+    add(g, box(2.6, 2.1, 2.6, M.concrete(), -2.7, 0, 0.6), box(2.8, 0.2, 2.8, mat(lc), -2.7, 2.1, 0.6));
+    add(g, box(0.02, 1.55, 1.7, mat('#15191c'), -1.39, 0, 0.6));
+    add(g, box(5.4, 0.06, 1.8, mat('#8f8a80'), 1.3, 0, 0.6));
+    g.add(rails(5.4, 0.6, 0.06, 0.7).translateX(1.3));
+    const cab = cabCar(style, { len: 3.2, w: 1.3, h: 1.35, stripe: lc });
+    cab.position.set(0.3, 0.1, 0.6); g.add(cab);
+    T.push(t => { cab.position.x = 0.15 + (Math.sin(t * 0.5 + p.start) * 0.5 + 0.5) * 0.45; });
+    // 捷運出入口與通風口
+    add(g, box(1.6, 0.9, 1.1, M.glass(), 1.8, 0, -2.6), box(1.8, 0.1, 1.3, M.steel(), 1.8, 0.9, -2.6), box(0.5, 0.5, 0.06, mat(lc), 1.3, 1, -2.03));
+    add(g, box(0.8, 1.2, 0.8, mat('#9aa3a8'), -1.6, 0, -2.8), cyl(0.12, 0.12, 2.4, mat(lc), 6, 3.4, 0, -1.2), box(0.5, 0.5, 0.06, mat(lc), 3.4, 2.1, -1.2));
+    [[-3.4, 3.3], [-1.6, 3.4], [0.4, 3.3], [3.3, 3.3]].forEach(([x, z]) => g.add(tree(x, z, 1)));
+    return;
+  }
+  // 高架捷運：停靠在車站、車頭露出來的列車
+  g.add(viaduct(8, 2.3, 1.5, 1.4));
+  g.add(rails(8, 1.4, 2.6, 0.6));
+  const t = cabTrain(style, { cars: 2, len: 2.6, w: 1.0, h: 1.0, stripe: lc }); t.position.set(0, 2.64, 1.4); g.add(t);
+  T.push(tt => {
+    const k = (tt * 0.06 + p.start * 0.37) % 1;
+    t.position.x = k < 0.25 ? -11 + k / 0.25 * 11 : k < 0.75 ? 0 : (k - 0.75) / 0.25 * 11;
+    t.visible = Math.abs(t.position.x) < 6;
+  });
+  // 車站：玻璃量體跨在軌道上，屋頂是線色
+  add(g, box(3, 1.4, 2.4, mat('#9fd3e8', { transparent: true, opacity: 0.45, roughness: 0.1 }), 0, 2.45, 1.4));
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.3, 16, 1, false, 0, Math.PI), M.steel());
+  roof.rotation.z = Math.PI / 2; roof.scale.set(0.4, 1, 0.85); roof.position.set(0, 3.85, 1.4); roof.castShadow = true; g.add(roof);
+  add(g, box(3.4, 0.14, 2.6, mat(lc), 0, 3.8, 1.4));
+  add(g, box(1.2, 2.4, 1, M.glass(), -2.4, 0, -1), box(1.4, 0.15, 1.2, mat(lc), -2.4, 2.4, -1));
+  add(g, box(8, 0.04, 1.6, M.asphalt(), 0, 0, -2.8));
+  const c = car('#f2c14e'); c.position.set(0, 0.04, -2.5); g.add(c); T.push(loopX(c, 5, 2, 1, 4));
+  g.add(tree(2.8, -1.2), tree(1.4, -1.1, 0.9));
+};
+
+// 輕軌電車
+  tra:      { body: '#f2f2f0', mask: '#2b2f33', stripe: '#f08c1a', slope: 0.45 }, // 台鐵電聯車
+};
+// 一節車頭車廂（車頭朝 +x）
+export function cabCar(style, { len = 1.6, w = 0.6, h = 0.62, stripe } = {}) {
+  const st = typeof style === 'string' ? CAB[style] : style;
+  const sc = stripe || st.stripe || '#e3002c';
+  const g = new THREE.Group();
+  const s = st.slope * h, x0 = -len / 2, x1 = len / 2;
+  // 側面輪廓：底部往前、擋風玻璃往後斜
+  const prof = st.round
+    ? [[x0, 0], [x1 - 0.05, 0], [x1 + s * 0.45, h * 0.12], [x1 + s * 0.55, h * 0.4], [x1 + s * 0.35, h * 0.75], [x1 - 0.05, h * 0.98], [x0, h]]
+    : [[x0, 0], [x1, 0], [x1 + s * 0.5, h * 0.16], [x1 + s * 0.45, h * 0.5], [x1 - s * 0.2, h], [x0, h]];
+  const body = extrude(prof, w, mat(st.body), { curveSegments: 6 });
+  body.position.z = -w / 2; g.add(body);
+  // 車頭面罩與擋風玻璃
+  const seg = (a, b, thick, m, zw) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(L, thick, zw), m);
+    mesh.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0); mesh.rotation.z = Math.atan2(dy, dx);
+    g.add(mesh); return mesh;
+  };
+  const n = prof.length;
+  const nose = prof.slice(2, n - 1);
+  for (let i = 0; i < nose.length - 1; i++) {
+    const a = nose[i], b = nose[i + 1];
+    const isGlass = st.tall ? i >= 1 : i === nose.length - 2;
+    seg(a, b, 0.03, isGlass ? mat('#1f2a33', { roughness: 0.05, metalness: 0.6 }) : mat(st.mask), w * (isGlass ? 0.86 : 1.02)).translateY(0.012);
+  }
+  // 頭燈與終點站顯示
+  const lowA = prof[2], lowB = prof[3];
+  for (const z of [-w * 0.32, w * 0.32]) {
+    const l = box(0.04, 0.05, 0.1, mat('#fffbe6', { emissive: '#fff2b0', emissiveIntensity: 0.9 }), (lowA[0] + lowB[0]) / 2 + 0.015, (lowA[1] + lowB[1]) / 2 - 0.03, z);
+    g.add(l);
+  }
+  const top = prof[n - 2];
+  g.add(box(0.03, 0.05, w * 0.4, mat('#ffb347', { emissive: '#ff8c1a', emissiveIntensity: 0.8 }), top[0] + 0.02, top[1] - 0.09, 0));
+  // 側窗與色帶
+  g.add(box(len * 0.92, h * 0.24, w + 0.02, M.darkGlass(), -0.02, h * 0.5, 0));
+  g.add(box(len, h * 0.1, w + 0.015, mat(sc), 0, h * 0.2, 0));
+  for (let x = x0 + 0.35; x < x1 - 0.2; x += 0.55) g.add(box(0.2, h * 0.7, w + 0.025, mat('#c9cfd4'), x, 0.04, 0)); // 車門
+  return g;
+}
+// 中間車廂（沒有車頭）
+export function plainCar(style, { len = 1.6, w = 0.6, h = 0.62, stripe } = {}) {
+  const st = typeof style === 'string' ? CAB[style] : style;
+  const c = new THREE.Group();
+  c.add(box(len, h, w, mat(st.body)), box(len * 0.92, h * 0.24, w + 0.02, M.darkGlass(), 0, h * 0.5, 0), box(len, h * 0.1, w + 0.015, mat(stripe || st.stripe || '#e3002c'), 0, h * 0.2, 0));
+  for (let xx = -len / 2 + 0.35; xx < len / 2 - 0.2; xx += 0.55) c.add(box(0.2, h * 0.7, w + 0.025, mat('#c9cfd4'), xx, 0.04, 0));
+  return c;
+}
+// 一整列：兩端車頭、中間車廂，沿 x 軸置中
+export function cabTrain(style, { cars = 3, len = 1.6, w = 0.6, h = 0.62, stripe } = {}) {
+  const st = typeof style === 'string' ? CAB[style] : style;
+  const g = new THREE.Group();
+  const gap = 0.06, total = cars * len + (cars - 1) * gap;
+  for (let i = 0; i < cars; i++) {
+    const x = -total / 2 + len / 2 + i * (len + gap);
+    let c;
+    if (i === 0 || i === cars - 1) { c = cabCar(st, { len, w, h, stripe }); if (i === 0) c.rotation.y = Math.PI; }
+    else {
+      c = new THREE.Group();
+      c.add(box(len, h, w, mat(st.body)), box(len * 0.92, h * 0.24, w + 0.02, M.darkGlass(), 0, h * 0.5, 0), box(len, h * 0.1, w + 0.015, mat(stripe || st.stripe || '#e3002c'), 0, h * 0.2, 0));
+      for (let xx = -len / 2 + 0.35; xx < len / 2 - 0.2; xx += 0.55) c.add(box(0.2, h * 0.7, w + 0.025, mat('#c9cfd4'), xx, 0.04, 0));
+    }
+    c.position.x = x; g.add(c);
+  }
+  if (cars === 1) { const c = g.children[0]; c.rotation.y = 0; }
+  return g;
+}
+
+// 高架橋：沿 x 軸，長度 L，高度 H
+function viaduct(L, H, w = 1.3, z = 0, m = M.concrete()) {
+  const g = new THREE.Group();
+  for (let x = -L / 2 + 0.8; x <= L / 2 - 0.5; x += 2) {
+    add(g, box(0.35, H - 0.2, 0.45, m, x, 0, z), box(0.5, 0.2, w * 0.95, m, x, H - 0.2, z));
+  }
+  add(g, box(L, 0.3, w, m, 0, H, z), box(L, 0.18, 0.08, m, 0, H + 0.3, z - w / 2 + 0.04), box(L, 0.18, 0.08, m, 0, H + 0.3, z + w / 2 - 0.04));
+  return g;
+}
+function rails(L, z = 0, y = 0, gauge = 0.36) {
+  const g = new THREE.Group();
+  add(g, box(L, 0.04, 0.05, M.steel(), 0, y, z - gauge / 2), box(L, 0.04, 0.05, M.steel(), 0, y, z + gauge / 2));
+  return g;
+}
+// 往返的動畫
+const shuttle = (obj, axis, amp, speed, phase = 0) => t => { obj.position[axis] = Math.sin(t * speed + phase) * amp; };
+const loopX = (obj, L, speed, phase = 0, hideBeyond = Infinity) => t => {
+  obj.position.x = ((t * speed + phase) % (L * 2)) - L;
+  obj.visible = Math.abs(obj.position.x) < hideBeyond;
+};
+
+// ───────── 每種建設的模型 ─────────
+const B = {};
+
+// 捷運：高架（預設）或地下
+B.metro = (p, g, T) => {
   const lc = p.line || '#888';
   if (p.underground) {
     g.add(plaza(8, 8, 0, 0, '#d8d2c6'));

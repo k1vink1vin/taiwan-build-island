@@ -787,7 +787,7 @@ function renderList() {
   for (const c of [byId.CEN, ...counties.filter(x => !x.central)]) {
     const catOrder = Object.keys(CATEGORIES);
     const its = items.filter(it => it.county === c && passes(it))
-      .sort((a, b) => (a.isRoute - b.isRoute) || (catOrder.indexOf(a.p.cat) - catOrder.indexOf(b.p.cat)) || ((a.p.end || 9999) - (b.p.end || 9999)));
+      .sort((a, b) => (!!a.isRoute - !!b.isRoute) || (catOrder.indexOf(a.p.cat) - catOrder.indexOf(b.p.cat)) || ((a.p.end || 9999) - (b.p.end || 9999)));
     if (!its.length) continue;
     any = true;
     const h = document.createElement('li'); h.className = 'group'; h.style.setProperty('--c', c.flag);

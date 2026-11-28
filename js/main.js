@@ -973,8 +973,8 @@ const fly = (target, pos) => { flight = { t: 0, fromT: controls.target.clone(), 
 const bounds = new THREE.Box2();
 counties.forEach(c => { bounds.expandByPoint(c.pos.clone().addScalar(c.R)); bounds.expandByPoint(c.pos.clone().subScalar(c.R)); });
 const center = bounds.getCenter(new THREE.Vector2()), size = bounds.getSize(new THREE.Vector2());
-const HOME_T = new THREE.Vector3(center.x + size.x * 0.1, 0, center.y + size.y * 0.13);
-const HOME_P = HOME_T.clone().add(new THREE.Vector3(0, size.y * 1.05, size.y * 0.62));
+const HOME_T = new THREE.Vector3(center.x + size.x * 0.1, 0, center.y + size.y * 0.08);
+const HOME_P = HOME_T.clone().add(new THREE.Vector3(0, size.y * 1.12, size.y * 0.62));
 controls.target.copy(HOME_T); camera.position.copy(HOME_P);
 
 // ── 平移：鍵盤方向鍵／WASD、畫面上的方向鍵 ──

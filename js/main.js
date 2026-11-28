@@ -539,44 +539,58 @@ for (const c of counties) {
   const near = routeSamples.filter(s => Math.abs(s.x - c.pos.x) < c.R * 1.25 + 4 && Math.abs(s.z - c.pos.y) < c.R * 1.25 + 4);
   c.near = near;
   const zs = c.zones;
-  zs.forEach(z => { z.x = c.pos.x + z.lx; z.z = c.pos.y + z.lz; });
   const fits = z => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([sx, sz]) => inIsland(c, z.x + sx * z.w / 2, z.z + sz * z.d / 2, 0.8));
-  const separate = (k = 0.5) => {
-    for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
-      const a = zs[i], b = zs[j], dx = b.x - a.x, dz = b.z - a.z;
-      const ox = (a.w + b.w) / 2 + ZGAP - Math.abs(dx), oz = (a.d + b.d) / 2 + ZGAP - Math.abs(dz);
-      if (ox > 0 && oz > 0) {
-        if (ox < oz) { const sg = Math.sign(dx) || 1; a.x -= sg * ox * k; b.x += sg * ox * k; }
-        else { const sg = Math.sign(dz) || 1; a.z -= sg * oz * k; b.z += sg * oz * k; }
-      }
-    }
-  };
-  for (let it = 0; it < 900; it++) {
-    separate(0.5);
-    for (const z of zs) {
-      for (const sp of near) {
-        const ex = Math.max(Math.abs(sp.x - z.x) - z.w / 2, 0), ez = Math.max(Math.abs(sp.z - z.z) - z.d / 2, 0);
-        const dist = Math.hypot(ex, ez), need = sp.w / 2 + 1.6;
-        if (dist < need) {
-          const vx = z.x - sp.x, vz = z.z - sp.z, L = Math.hypot(vx, vz) || 1;
-          z.x += vx / L * (need - dist) * 0.2; z.z += vz / L * (need - dist) * 0.2;
+  // 把排好的園區旋轉一個角度後放上島，跑一次排列，回傳問題數（壓到路網＋超出島）
+  const runLayout = rot => {
+    const cr = Math.cos(rot), sr = Math.sin(rot);
+    zs.forEach(z => { z.x = c.pos.x + z.lx * cr - z.lz * sr; z.z = c.pos.y + z.lx * sr + z.lz * cr; });
+    const separate = (k = 0.5) => {
+      for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
+        const a = zs[i], b = zs[j], dx = b.x - a.x, dz = b.z - a.z;
+        const ox = (a.w + b.w) / 2 + ZGAP - Math.abs(dx), oz = (a.d + b.d) / 2 + ZGAP - Math.abs(dz);
+        if (ox > 0 && oz > 0) {
+          if (ox < oz) { const sg = Math.sign(dx) || 1; a.x -= sg * ox * k; b.x += sg * ox * k; }
+          else { const sg = Math.sign(dz) || 1; a.z -= sg * oz * k; b.z += sg * oz * k; }
         }
       }
-      if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.05; z.z += (c.pos.y - z.z) * 0.05; }
+    };
+    for (let it = 0; it < 900; it++) {
+      separate(0.5);
+      for (const z of zs) {
+        for (const sp of near) {
+          const ex = Math.max(Math.abs(sp.x - z.x) - z.w / 2, 0), ez = Math.max(Math.abs(sp.z - z.z) - z.d / 2, 0);
+          const dist = Math.hypot(ex, ez), need = sp.w / 2 + 1.6;
+          if (dist < need) {
+            const vx = z.x - sp.x, vz = z.z - sp.z, L = Math.hypot(vx, vz) || 1;
+            z.x += vx / L * (need - dist) * 0.2; z.z += vz / L * (need - dist) * 0.2;
+          }
+        }
+        if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.05; z.z += (c.pos.y - z.z) * 0.05; }
+      }
     }
-  }
-  // 最後階段：避開路網、留在島上，並以「園區不重疊」為最優先
-  const avoidRoutes = k => { for (const z of zs) for (const sp of near) {
-    const ex = Math.max(Math.abs(sp.x - z.x) - z.w / 2, 0), ez = Math.max(Math.abs(sp.z - z.z) - z.d / 2, 0);
-    const dist = Math.hypot(ex, ez), need = sp.w / 2 + 1.2;
-    if (dist < need) { const vx = z.x - sp.x, vz = z.z - sp.z, L = Math.hypot(vx, vz) || 1; z.x += vx / L * (need - dist) * k; z.z += vz / L * (need - dist) * k; }
-  } };
-  for (let it = 0; it < 400; it++) {
-    avoidRoutes(0.35);
-    for (const z of zs) if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.03; z.z += (c.pos.y - z.z) * 0.03; }
-    separate(0.5);
-  }
-  for (let it = 0; it < 100; it++) separate(0.5);
+    // 最後階段：避開路網、留在島上，並以「園區不重疊」為最優先
+    const avoidRoutes = k => { for (const z of zs) for (const sp of near) {
+      const ex = Math.max(Math.abs(sp.x - z.x) - z.w / 2, 0), ez = Math.max(Math.abs(sp.z - z.z) - z.d / 2, 0);
+      const dist = Math.hypot(ex, ez), need = sp.w / 2 + 1.2;
+      if (dist < need) { const vx = z.x - sp.x, vz = z.z - sp.z, L = Math.hypot(vx, vz) || 1; z.x += vx / L * (need - dist) * k; z.z += vz / L * (need - dist) * k; }
+    } };
+    for (let it = 0; it < 400; it++) {
+      avoidRoutes(0.35);
+      for (const z of zs) if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.03; z.z += (c.pos.y - z.z) * 0.03; }
+      separate(0.5);
+    }
+    for (let it = 0; it < 100; it++) separate(0.5);
+    let bad = 0;
+    for (const z of zs) {
+      if (!fits(z)) bad++;
+      if (near.some(sp => Math.abs(sp.x - z.x) < z.w / 2 + sp.w / 2 && Math.abs(sp.z - z.z) < z.d / 2 + sp.w / 2)) bad++;
+    }
+    return bad;
+  };
+  // 先試原本的角度，有問題再換 8 個角度，留下問題最少的
+  let best = { bad: runLayout(0), rot: 0 };
+  for (let k = 1; k < 8 && best.bad > 0; k++) { const bad = runLayout(k * Math.PI / 4); if (bad < best.bad) best = { bad, rot: k * Math.PI / 4 }; }
+  if (best.rot !== 0 || best.bad > 0) runLayout(best.rot);
   c.nodes = [];
   for (const z of zs) {
     buildZone(c, z);

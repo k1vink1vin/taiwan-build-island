@@ -619,6 +619,14 @@ const EARLY = [
     desc: '連接曾文水庫和南化水庫的輸水管，讓水可以調度送到高雄，工程進度超前，2024 年完工。開工年為概略值。' },
   { id: 'khh_terminal', name: '高雄國際機場新航廈', cat: 'transport', gov: 'central', county: 'KHH', type: 'airport', start: 2025, end: null,
     desc: '總經費約 880 億元、分兩期興建，完成後年運量 1650 萬人次；第一期預計 2032 年前完工。' },
+
+  // ── 第十六批：文創園區與航廈整建 ──
+  { id: 'newhorizon', name: '臺北文創大樓', cat: 'commerce', gov: 'private', county: 'TPE', type: 'greenlib', start: 2009, end: 2013,
+    desc: '伊東豊雄設計、位在松山文創園區旁的商場和辦公大樓，2013 年落成；營運單位和松山文創園區不同。開工年為概略值。' },
+  { id: 'songshan_cp', name: '松山文創園區', cat: 'public', gov: 'local', county: 'TPE', type: 'cyart', start: 2008, end: 2011,
+    desc: '把日治時期的松山菸廠修復成文創園區，2011 年對外開放，是台北設計展和各種展演的重要場地。年份為概略值。' },
+  { id: 'tpe_t1', name: '桃園機場第一航廈整建', cat: 'transport', gov: 'central', county: 'TYN', type: 'airport', start: 2010, end: 2013,
+    desc: '1979 年啟用的第一航廈大規模拉皮和擴建，2013 年 6 月重新啟用，年容量從 1200 萬提升到 1500 萬人次；目前正在評估拆除重建。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

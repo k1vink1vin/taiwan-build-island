@@ -31,8 +31,8 @@ python3 -m http.server 8000
 ## 部署到 GitHub Pages
 
 1. 把這個資料夾推到 GitHub 上的一個 repo（`main` 分支）
-2. 到 repo 的 **Settings → Pages**，把 **Source** 設為 **GitHub Actions**
-3. 之後每次 push 到 `main`，`.github/workflows/pages.yml` 都會自動部署
+2. 到 repo 的 **Settings → Pages**，Source 選 **Deploy from a branch**，分支選 `main`、資料夾選 `/ (root)`
+3. 之後每次 push 到 `main` 都會自動更新
 
 不需要 build，所有東西都是靜態檔案，three.js 從 jsDelivr CDN 載入。
 

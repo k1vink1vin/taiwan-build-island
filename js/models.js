@@ -925,7 +925,7 @@ function parking(g, x, z, w, d, n = 6) {
   const cols = ['#d9413a', '#eeeeee', '#2e86ab', '#333333', '#f2c14e', '#9aa3a8'];
   for (let i = 0; i < n; i++) { const c = car(cols[i % 6]); c.rotation.y = Math.PI / 2; c.position.set(x - w / 2 + 0.5 + (i % Math.ceil(n / 2)) * (w - 1) / Math.max(1, Math.ceil(n / 2) - 1), 0.03, z + (i < n / 2 ? -d / 4 : d / 4)); g.add(c); }
 }
-function ferris(g, T, x, z, r = 2.2) {
+function ferris(g, T, x, z, r = 2.2, y0 = 0) {
   const wheel = new THREE.Group();
   wheel.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 6, 32), M.white()));
   const cabins = [];
@@ -934,9 +934,9 @@ function ferris(g, T, x, z, r = 2.2) {
     const sp = box(0.03, r, 0.03, M.white()); sp.position.set(0, 0, 0); sp.geometry = new THREE.BoxGeometry(0.03, r, 0.03).translate(0, r / 2, 0); sp.rotation.z = a; wheel.add(sp);
     const cab = box(0.28, 0.28, 0.28, mat(['#e94f64', '#f6c344', '#4fb0e0', '#7fc8a9'][i % 4])); wheel.add(cab); cabins.push({ cab, a });
   }
-  wheel.position.set(x, r + 0.5, z);
+  wheel.position.set(x, y0 + r + 0.5, z);
   g.add(wheel);
-  add(g, box(0.12, r + 0.6, 0.12, M.white(), x, 0, z - 0.25), box(0.12, r + 0.6, 0.12, M.white(), x, 0, z + 0.25));
+  add(g, box(0.12, r + 0.6, 0.12, M.white(), x, y0, z - 0.25), box(0.12, r + 0.6, 0.12, M.white(), x, y0, z + 0.25));
   T.push(t => { const rot = t * 0.15; cabins.forEach(o => { const a = o.a + rot; o.cab.position.set(Math.cos(a) * r, Math.sin(a) * r - 0.2, 0); }); });
 }
 
@@ -975,6 +975,7 @@ B.mall = (p, g, T) => {
   g.add(sign(text, 4, 0.8, 0, (o.h || 3.6) - 0.45, 1.72));
   add(g, box(2.6, 1.6, 0.6, M.glass(), 0, 0, 1.9), box(3, 0.12, 0.9, M.steel(), 0, 1.6, 2));
   for (const [x, z] of [[-2, -2], [1.6, -1.6], [-0.4, -2.6]]) add(g, box(0.7, 0.5, 0.7, mat('#9aa3a8'), x, o.h || 3.6, z));
+  if (o.roofFerris) ferris(g, T, 0.8, -1.6, 2.4, o.h || 3.6);
   g.add(tree(-3.4, 3.3), tree(3.4, 3.3));
 };
 
@@ -1397,6 +1398,235 @@ B.powerplant = (p, g) => {
   add(g, cyl(0.45, 0.6, 7.5, mat('#e8e6e1'), 12, 3.2, 0, 1.2), cyl(0.47, 0.47, 0.6, mat('#d9413a'), 12, 3.2, 6.3, 1.2));
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#bfc3c6')); dome.position.set(-1.6, 0, 1.8); dome.scale.y = 0.7; g.add(dome);
   add(g, box(4, 0.3, 0.4, M.steel(), 0.4, 2, 0.4));
+};
+
+// ═════════ 專屬模型（依真實外觀特徵） ═════════
+const waterX = (g) => add(g, water(8.2, 4.6, 0, 0), lawn(8, 1.7, 0, -3.15), lawn(8, 1.7, 0, 3.15));
+// 鵬灣跨海大橋：斜塔斜張橋＋可以掀起的開啟段
+B.pengwan = (p, g, T) => {
+  waterX(g);
+  const deckY = 1;
+  add(g, box(1.2, 0.2, 2.6, M.white(), 0, deckY, -2.4), box(1.2, 0.2, 2.2, M.white(), 0, deckY, 2.6));
+  const pylon = box(0.35, 5.2, 0.35, M.white(), 0, 0, 0); pylon.position.set(0, 2.4, -2.2); pylon.rotation.x = -0.35; g.add(pylon);
+  const pr = []; for (let k = 1; k <= 7; k++) pr.push([[0, 4.6 - k * 0.18, -1.4], [0, deckY + 0.2, -3.6 + k * 0.05]], [[0, 4.6 - k * 0.18, -1.4], [0, deckY + 0.2, -1.2 + k * 0.12]]);
+  g.add(lines(pr, '#e8e8e8'));
+  const leaf = new THREE.Group(); leaf.add(box(1.2, 0.2, 2.2, mat('#e94f3a'), 0, 0, 1.1)); leaf.position.set(0, deckY, -1.1); g.add(leaf);
+  T.push(t => { const k = (t * 0.06) % 1; leaf.rotation.x = k > 0.7 ? -Math.sin((k - 0.7) / 0.3 * Math.PI) * 1.1 : 0; });
+};
+// 三鶯二橋：混凝土箱型梁橋
+B.girderbridge = (p, g, T) => {
+  waterX(g);
+  add(g, box(1.6, 0.45, 8.2, mat('#c9c6be'), 0, 1, 0));
+  for (const z of [-2.2, 0, 2.2]) add(g, box(0.5, 1, 0.5, M.concrete(), 0, 0, z), box(1.4, 0.2, 0.6, M.concrete(), 0, 0.8, z));
+  const c = car('#2e86ab'); c.rotation.y = Math.PI / 2; c.position.y = 1.45; g.add(c);
+  T.push(t => { c.position.z = ((t * 1.2) % 8) - 4; });
+};
+// 新月橋：不對稱的雙鋼繫拱
+B.crescent = (p, g) => {
+  waterX(g);
+  const deckY = 0.9;
+  add(g, box(1.8, 0.2, 8.2, M.white(), 0, deckY, 0));
+  [[-0.75, 1.0, 3.2], [0.75, 0.75, 2.2]].forEach(([x, scaleY, r]) => {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 6, 28, Math.PI), mat('#f4f1ea'));
+    arch.rotation.y = Math.PI / 2; arch.scale.y = scaleY; arch.position.set(x, deckY + 0.2, x < 0 ? -0.6 : 1.2); g.add(arch);
+    const hang = []; for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI; const zc = (x < 0 ? -0.6 : 1.2) + Math.cos(a) * r; hang.push([[x, deckY + 0.2 + Math.sin(a) * r * scaleY, zc], [x, deckY + 0.2, zc]]); }
+    g.add(lines(hang, '#dfe6ee'));
+  });
+};
+// 台中巨蛋：隈研吾設計、一層層疊起來像千層蛋糕
+B.tcdome = (p, g) => {
+  add(g, plaza(8, 8));
+  for (let i = 0; i < 7; i++) {
+    const r = 3.3 - i * 0.28;
+    const layer = cyl(r, r + 0.05, 0.22, mat(i % 2 ? '#efe9dd' : '#f6f3ec'), 32, Math.sin(i) * 0.08, i * 0.42, Math.cos(i) * 0.08); layer.scale.z = 0.82; g.add(layer);
+    const gap = cyl(r - 0.25, r - 0.25, 0.2, M.darkGlass(), 32, 0, i * 0.42 + 0.22, 0); gap.scale.z = 0.8; g.add(gap);
+  }
+  const top = cyl(1.4, 1.4, 0.08, M.grass(), 24, 0, 2.94, 0); top.scale.z = 0.82; g.add(top);
+  g.add(tree(-3.5, 3.4), tree(3.5, 3.4));
+};
+// 田徑場：橢圓跑道＋兩側看台與雨棚
+B.track = (p, g) => {
+  add(g, lawn(8, 8));
+  const tr = new THREE.Mesh(new THREE.RingGeometry(2.1, 2.9, 40), mat(p.trackColor || '#c0533f')); tr.rotation.x = -Math.PI / 2; tr.scale.y = 0.62; tr.position.y = 0.06; g.add(tr);
+  const f = new THREE.Mesh(new THREE.CircleGeometry(2.1, 32), M.grass()); f.rotation.x = -Math.PI / 2; f.scale.y = 0.62; f.position.y = 0.07; g.add(f);
+  for (const z of [-2.6, 2.6]) {
+    for (let r = 0; r < 3; r++) add(g, box(5.6, 0.3 + r * 0.3, 0.35, mat('#cfd3d6'), 0, 0, z + Math.sign(z) * r * 0.35));
+    const roof = box(5.8, 0.1, 1.4, mat(p.roofColor || '#e9ecef'), 0, 1.8, z + Math.sign(z) * 0.4); roof.rotation.x = Math.sign(z) * 0.18; g.add(roof);
+    for (const x of [-2.6, 0, 2.6]) add(g, cyl(0.06, 0.06, 1.8, M.steel(), 6, x, 0, z + Math.sign(z) * 1));
+  }
+};
+// 台中市政大樓：長形量體＋中央大型玻璃中庭
+B.cityhall = (p, g) => {
+  add(g, plaza(8, 8));
+  const skin = facadeMat('#e4e7e9', '#5d7d92', 10, 6, 0.12);
+  add(g, box(2.6, 3.4, 3, skin, -2.4, 0, -1), box(2.6, 3.4, 3, skin, 2.4, 0, -1));
+  const atrium = cyl(1.3, 1.3, 4.2, M.glass(), 20, 0, 0, -1); g.add(atrium);
+  add(g, cyl(1.45, 1.45, 0.15, M.white(), 20, 0, 4.2, -1), box(7.6, 0.15, 3.4, M.white(), 0, 3.4, -1));
+  for (const x of [-3, -1.5, 1.5, 3]) g.add(tree(x, 2.8, 1));
+};
+// 新北第二行政中心：高樓＋裙樓，直向鰭板
+B.office = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(6.4, 2, 4.6, facadeMat('#dfe3e6', '#56778e', 10, 4, 0.12), 0, 0, -0.6));
+  add(g, box(3, 8.6, 2.6, facadeMat('#d4dbe0', '#3f6a8a', 6, 20, 0.08), 0, 2, -0.9));
+  for (let x = -1.5; x <= 1.5; x += 0.5) add(g, box(0.05, 8.6, 0.12, M.white(), x, 2, 0.42));
+  add(g, box(3.1, 0.3, 2.7, M.white(), 0, 10.6, -0.9));
+};
+// 京華城：外觀有一顆巨大球體的購物中心
+B.livingmall = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(6.4, 3.4, 4.6, facadeMat('#c6b9a6', '#71808a', 8, 4, 0.2), 0, 0, -1));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(2.1, 24, 16), mat('#d8dde0', { metalness: 0.55, roughness: 0.25 }));
+  ball.position.set(1, 2.6, 1); ball.castShadow = true; g.add(ball);
+  g.add(sign('京華城', 2.4, 0.6, -1.8, 2.9, 1.32));
+};
+// 大港橋：白色斜塔＋可以水平旋轉的橋面
+B.harborbridge = (p, g, T) => {
+  add(g, water(8.2, 8.2, 0, 0), plaza(2, 8, -3.1, 0, '#d6cfc0'), plaza(1.4, 8, 3.4, 0, '#d6cfc0'));
+  const pivot = new THREE.Group(); pivot.position.set(-2.2, 0, 0); g.add(pivot);
+  add(pivot, cyl(0.6, 0.7, 0.9, M.concrete(), 12, 0, 0, 0), box(5.4, 0.2, 0.9, M.white(), 2.7, 0.9, 0));
+  const pylon = box(0.3, 4.2, 0.3, M.white(), 0, 0, 0); pylon.position.set(0.2, 2.9, 0); pylon.rotation.z = -0.35; pivot.add(pylon);
+  const pr = []; for (let k = 1; k <= 6; k++) pr.push([[0.8, 4.4 - k * 0.15, 0], [0.4 + k * 0.8, 1.1, 0]]);
+  pivot.add(lines(pr, '#e8e8e8'));
+  T.push(t => { const k = (t * 0.05) % 1; pivot.rotation.y = k > 0.6 ? Math.sin((k - 0.6) / 0.4 * Math.PI) * 1.4 : 0; });
+};
+// 國家攝影文化中心臺北館：原大阪商船台北支店，轉角有塔樓
+B.osaka = (p, g) => {
+  add(g, plaza(8, 8));
+  const m = facadeMat('#efe6cf', '#5b6870', 6, 4, 0.25);
+  add(g, box(5, 3, 3, m, -0.4, 0, -1), box(3, 3, 4.6, m, 1.4, 0, -0.2));
+  add(g, cyl(0.9, 0.9, 4.2, m, 12, 2.6, 0, 1.8), cyl(1, 1, 0.2, mat('#d9cba8'), 12, 2.6, 4.2, 1.8));
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#7f8c84')); cap.position.set(2.6, 4.4, 1.8); g.add(cap);
+  for (let y = 1; y < 3; y += 1) add(g, box(5.04, 0.08, 3.04, mat('#d9cba8'), -0.4, y, -1));
+};
+// 國家鐵道博物館：鋸齒屋頂的組立工場＋蒸汽火車頭
+B.railworkshop = (p, g) => {
+  add(g, plaza(8, 8, 0, 0, '#cfc8b8'));
+  add(g, box(7, 1.8, 4, M.brick(), 0, 0, -1.4));
+  for (let i = 0; i < 6; i++) { const t = extrude([[-0.58, 0], [0.58, 0], [0.58, 0.7]], 4, mat('#5d6266')); t.position.set(-2.9 + i * 1.16, 1.8, -3.4); g.add(t); add(g, box(0.02, 0.7, 4, M.glass(), -2.9 + i * 1.16 + 0.57, 1.8, -1.4)); }
+  g.add(rails(8, 2.2, 0.03, 0.4));
+  const loco = new THREE.Group();
+  const boiler = cyl(0.32, 0.32, 1.8, mat('#22262a'), 12); boiler.rotation.z = Math.PI / 2; boiler.position.set(0, 0.55, 0); loco.add(boiler);
+  add(loco, box(0.8, 0.9, 0.7, mat('#22262a'), -1.1, 0.2, 0), cyl(0.12, 0.15, 0.5, mat('#22262a'), 8, 0.6, 0.85, 0), box(2.6, 0.2, 0.7, mat('#b23a2b'), -0.3, 0.1, 0));
+  loco.position.set(0, 0, 2.2); g.add(loco);
+};
+// 松山文創園區：菸廠ㄇ字型廠房、中庭水池、紅磚煙囪
+B.tobacco = (p, g) => {
+  add(g, lawn(8, 8));
+  const m = facadeMat('#e7dcc6', '#6d7a80', 10, 2, 0.2);
+  add(g, box(7, 1.5, 1.4, m, 0, 0, -3), box(1.4, 1.5, 4.4, m, -2.8, 0, -0.2), box(1.4, 1.5, 4.4, m, 2.8, 0, -0.2));
+  add(g, box(3.4, 0.04, 2.4, M.water(), 0, 0.02, -0.4));
+  add(g, cyl(0.3, 0.45, 5.2, M.brick(), 10, 2.8, 1.5, -3));
+  g.add(tree(-1, 2.8, 1.1), tree(1, 3, 1.1));
+};
+// 華山 1914：紅磚酒廠、煙囪和大草原
+B.brickfactory = (p, g) => {
+  add(g, lawn(8, 8));
+  add(g, box(3.6, 1.8, 2, M.brick(), -1.6, 0, -2.4), box(2.2, 2.4, 2.4, M.brick(), 2.2, 0, -2));
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.4, 0.7, 4, 1), mat('#5d6266')); r.rotation.y = Math.PI / 4; r.scale.set(1.8, 1, 1); r.position.set(-1.6, 2.15, -2.4); g.add(r);
+  add(g, cyl(0.25, 0.4, 4.6, M.brick(), 10, 0.4, 0, -3.2), box(2.6, 1.2, 1.6, mat('#c9b48e'), 2, 0, 1.4));
+  [[-3, 2], [-1.6, 3], [0, 2.4]].forEach(([x, z]) => g.add(tree(x, z, 1)));
+};
+// 駁二藝術特區：港邊一排倉庫、彩繪和鐵製機器人
+B.pier2 = (p, g) => {
+  add(g, water(8.2, 1.8, 0, 3.2), plaza(8, 6.2, 0, -0.9, '#cfc8b8'));
+  const cols = ['#e94f64', '#f6c344', '#4fb0e0', '#7fc8a9'];
+  for (let i = 0; i < 4; i++) {
+    const x = -2.85 + i * 1.9;
+    add(g, box(1.7, 1.4, 3.4, mat('#d8d2c6'), x, 0, -1.6), box(1.72, 0.6, 0.02, mat(cols[i]), x, 0.4, 0.11));
+    const roof = extrude([[-0.9, 0], [0.9, 0], [0, 0.6]], 3.5, mat('#7d8a8e')); roof.position.set(x, 1.4, -3.35); g.add(roof);
+  }
+  const robot = new THREE.Group();
+  add(robot, box(0.6, 0.8, 0.4, M.steel(), 0, 0.8, 0), box(0.4, 0.35, 0.35, M.steel(), 0, 1.65, 0), box(0.18, 0.8, 0.18, M.steel(), -0.18, 0, 0), box(0.18, 0.8, 0.18, M.steel(), 0.18, 0, 0));
+  robot.position.set(1.8, 0, 1.4); g.add(robot);
+};
+// 檜意森活村：深色木造日式宿舍與黑瓦屋頂
+B.hinoki = (p, g) => {
+  add(g, lawn(8, 8));
+  [[-2.4, -2.2], [0.4, -2.4], [2.8, -1.8], [-2.6, 0.8], [0.2, 0.6], [2.6, 1.2]].forEach(([x, z]) => {
+    add(g, box(1.8, 0.9, 1.4, mat('#6b4a30'), x, 0.1, z), box(1.9, 0.12, 1.5, mat('#e9e2d0'), x, 0, z));
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 1.4, 0.6, 4, 1), mat('#3f4448')); r.rotation.y = Math.PI / 4; r.scale.set(1.15, 1, 0.9); r.position.set(x, 1.3, z); g.add(r);
+  });
+  [[-1, 3.2], [1.4, 3.3], [3.4, 3.2]].forEach(([x, z]) => g.add(tree(x, z, 1.2, '#2f6b3a')));
+};
+// 國立海洋科技博物館：北部火力發電廠舊廠房改建，面向大海
+B.powerhall = (p, g) => {
+  add(g, water(8.2, 2.2, 0, 3), plaza(8, 5.8, 0, -1.1, '#d4d1c8'));
+  add(g, box(6.4, 2.8, 3, facadeMat('#e9e6df', '#5f86a0', 12, 3, 0.15), 0, 0, -1.6));
+  const r = extrude([[-3.3, 0], [3.3, 0], [3.3, 0.4], [-3.3, 0.9]], 3.2, mat('#3f6a8a')); r.position.set(0, 2.8, -3.2); g.add(r);
+  add(g, box(2, 1.2, 1.4, M.glass(), -1.8, 0, 0.6));
+};
+// 高雄巨蛋：銀色橢圓巨蛋＋旁邊的購物中心
+B.khdome = (p, g) => {
+  add(g, plaza(8, 8));
+  const d = new THREE.Mesh(new THREE.SphereGeometry(2.6, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat('#d9dde0', { metalness: 0.5, roughness: 0.3 }));
+  d.scale.set(1, 0.6, 0.78); d.position.set(-0.8, 0.6, -0.6); d.castShadow = true; g.add(d);
+  const base = cyl(2.6, 2.6, 0.6, M.darkGlass(), 28, -0.8, 0, -0.6); base.scale.z = 0.78; g.add(base);
+  add(g, box(2.4, 2.4, 3.6, facadeMat('#e2dccf', '#6c8597', 6, 5, 0.2), 2.6, 0, 0.2));
+  g.add(sign('漢神巨蛋', 2, 0.5, 2.6, 1.9, 2.02));
+};
+// 核四：兩座圓頂反應爐圍阻體＋汽機廠房，靠海
+B.nuclear = (p, g) => {
+  add(g, water(8.2, 2, 0, 3.1), plaza(8, 6, 0, -1, '#d4d3cd'));
+  for (const x of [-1.8, 1.4]) {
+    add(g, cyl(1.2, 1.2, 2.4, mat('#e8e6e1'), 24, x, 0, -1.6));
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#e8e6e1')); dome.position.set(x, 2.4, -1.6); g.add(dome);
+  }
+  add(g, box(6, 1.6, 1.6, mat('#cfd3d6'), 0, 0, 1), box(6.02, 0.25, 1.62, mat('#1f5fae'), 0, 1.2, 1));
+};
+// 臺北文創大樓：伊東豊雄設計，外牆是斜向格柵
+B.horizon = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(5.4, 6, 3.4, M.darkGlass(), 0, 0, -0.8));
+  for (let k = -6; k <= 6; k++) {
+    const a = box(0.1, 8.6, 0.06, M.white(), k * 0.55, 0, 0.92); a.rotation.z = 0.6; a.position.y = 3; g.add(a);
+    const b = box(0.1, 8.6, 0.06, M.white(), k * 0.55, 0, 0.94); b.rotation.z = -0.6; b.position.y = 3; g.add(b);
+  }
+  add(g, box(5.6, 0.2, 3.6, M.white(), 0, 6, -0.8), box(5.8, 1.4, 3.8, mat('#d9d4ca'), 0, 0, -0.8));
+};
+// 新竹縣美術館：取自三合院的ㄇ字型量體與斜屋頂
+B.sanheyuan = (p, g) => {
+  add(g, lawn(8, 8));
+  const m = mat('#f2efe8');
+  add(g, box(6, 1.6, 1.6, m, 0, 0, -2.6), box(1.6, 1.4, 3.6, m, -2.2, 0, 0.2), box(1.6, 1.4, 3.6, m, 2.2, 0, 0.2));
+  [[0, -2.6, 6.2, 1.8, 0], [-2.2, 0.2, 1.8, 3.8, 1], [2.2, 0.2, 1.8, 3.8, 1]].forEach(([x, z, w, d, rot]) => {
+    const r = box(w, 0.15, d, mat('#8a6d4f'), x, rot ? 1.5 : 1.7, z); r.rotation[rot ? 'z' : 'x'] = 0.15 * (x < 0 ? 1 : -1) * (rot ? 1 : 1); g.add(r);
+  });
+  add(g, box(2.4, 0.05, 2.2, mat('#d9cfb8'), 0, 0.02, 0.4));
+};
+// 雲門劇場：黃聲遠設計，木色量體、綠屋頂和戶外階梯劇場
+B.cloudgate = (p, g) => {
+  add(g, lawn(8, 8));
+  add(g, box(4.4, 1.8, 3, mat('#9a7b5c'), -1, 0, -2), box(4.6, 0.15, 3.2, M.grass(), -1, 1.8, -2));
+  const roof = box(2.4, 0.15, 3.2, M.grass(), 2.2, 1.2, -2); roof.rotation.z = 0.35; g.add(roof);
+  add(g, box(2, 1.4, 2.6, mat('#b08a66'), 2.2, 0, -2.2));
+  for (let i = 0; i < 4; i++) add(g, box(5 - i * 0.8, 0.18 * (i + 1), 0.5, mat('#c9c1b0'), 0, 0, 2.6 - i * 0.5));
+  add(g, cyl(1, 1, 0.06, mat('#d9d2c3'), 20, 0, 0, 1.2));
+  g.add(tree(-3.4, 0.6, 1.3), tree(3.4, 0.4, 1.3));
+};
+// 高鐵台中站：大片白色波浪屋頂下的高架月台
+B.hsrtaichung = (p, g, T) => {
+  g.add(viaduct(8, 2, 3, 1.2, M.concrete()));
+  g.add(rails(8, 0.6, 2.3, 0.5), rails(8, 1.8, 2.3, 0.5));
+  const t = train({ body: '#f7f7f5', stripe: '#f27022', cars: 4, len: 1.6, w: 0.62, h: 0.62, nose: true }); t.position.set(0, 2.35, 0.6); g.add(t);
+  T.push(tt => { const k = (tt * 0.07) % 1; t.position.x = k < 0.4 ? -12 + k / 0.4 * 12 : k < 0.6 ? 0 : (k - 0.6) / 0.4 * 12; t.visible = Math.abs(t.position.x) < 4.6; });
+  const geo = new THREE.PlaneGeometry(7.6, 6.8, 32, 12);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, 3.6 + Math.sin(x * 0.9) * 0.35 - (y * y) * 0.04); }
+  geo.computeVertexNormals();
+  const roof = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f4f4f1', side: THREE.DoubleSide, metalness: 0.2 })); roof.rotation.x = -Math.PI / 2; roof.position.z = -0.4; roof.castShadow = true; g.add(roof);
+  add(g, box(5.6, 1.6, 2.4, M.glass(), 0, 0, -2.4));
+};
+// 南港展覽館：兩座大型展館，弧形屋頂和整面玻璃
+B.nangangexpo = (p, g) => {
+  add(g, plaza(8, 8));
+  [[-2, -1.2, 3.6, 4.6], [2.1, -0.8, 3.4, 4]].forEach(([x, z, w, d]) => {
+    add(g, box(w, 2, d, mat('#e2e6e9'), x, 0, z), box(w - 0.2, 1.4, 0.06, M.glass(), x, 0.2, z + d / 2 + 0.01));
+    const rg = new THREE.CylinderGeometry(4, 4, d + 0.2, 24, 1, true, Math.PI / 2 - 0.45, 0.9); rg.rotateZ(Math.PI / 2); rg.rotateY(Math.PI / 2);
+    const roof = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: '#c9d3da', side: THREE.DoubleSide, metalness: 0.4 }));
+    roof.scale.set(w / 3.6 * 0.5, 0.5, 1); roof.position.set(x, 0.2, z); g.add(roof);
+  });
+  add(g, box(1.2, 0.3, 1, M.white(), 0, 1.6, -1));
 };
 
 // ───────── 施工中：鷹架＋塔吊 ─────────

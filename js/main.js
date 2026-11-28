@@ -149,13 +149,16 @@ function ringCurve(ids) {
   }
   const coef = b.map((v, i) => v / A[i][i]);
   const base = a => row(a).reduce((t, v, i) => t + v * coef[i], 0);
-  // 修正：讓環一定經過每個沿線縣市（離縣市中心不超過島半徑的 0.4 倍）
-  const corr = th.map((a, i) => { const e = rr[i] - base(a), lim = byId[ids[i]].R * 0.4; return Math.sign(e) * Math.max(0, Math.abs(e) - lim); });
-  const fit = a => {
-    let wsum = 0, csum = 0;
-    th.forEach((t, i) => { let d = Math.abs(a - t) % (Math.PI * 2); d = Math.min(d, Math.PI * 2 - d); const w = Math.exp(-(d * d) / 0.012); wsum += w; csum += w * corr[i]; });
-    return base(a) + (wsum > 1e-6 ? csum / Math.max(wsum, 1) : 0);
+  // 修正：讓環一定經過每個沿線縣市（離縣市中心不超過島半徑的 0.25 倍）
+  const target = th.map((a, i) => { const e = rr[i] - base(a), lim = byId[ids[i]].R * 0.25; return base(a) + THREE.MathUtils.clamp(e, -lim, lim); });
+  const g = th.map(() => 0);
+  const blend = a => {
+    let ws = 0, cs = 0;
+    th.forEach((t, i) => { let d = Math.abs(a - t) % (Math.PI * 2); d = Math.min(d, Math.PI * 2 - d); const w = Math.exp(-(d * d) / 0.006); ws += w; cs += w * g[i]; });
+    return ws > 1e-9 ? cs / ws * Math.min(1, ws) : 0;
   };
+  for (let k = 0; k < 40; k++) th.forEach((a, i) => { g[i] += (target[i] - (base(a) + blend(a))) * 0.6; });
+  const fit = a => base(a) + blend(a);
   // 依路線順序決定環的方向
   const dir = Math.sign(Math.sin(th[1] - th[0])) || -1;
   const N = 160, ring = [];

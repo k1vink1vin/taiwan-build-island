@@ -627,6 +627,20 @@ const EARLY = [
     desc: '把日治時期的松山菸廠修復成文創園區，2011 年對外開放，是台北設計展和各種展演的重要場地。年份為概略值。' },
   { id: 'tpe_t1', name: '桃園機場第一航廈整建', cat: 'transport', gov: 'central', county: 'TYN', type: 'airport', start: 2010, end: 2013,
     desc: '1979 年啟用的第一航廈大規模拉皮和擴建，2013 年 6 月重新啟用，年容量從 1200 萬提升到 1500 萬人次；目前正在評估拆除重建。' },
+
+  // ── 第十七批：補齊缺口（駁二、華山）＋捷運路線逐條核對 ──
+  { id: 'pier2', name: '駁二藝術特區', cat: 'public', gov: 'local', county: 'KHH', type: 'cyart', start: 2000, end: 2002,
+    desc: '高雄港第二號接駁碼頭的舊倉庫，2000 年為了找國慶煙火施放場地被發現，整建後在 2002 年 3 月 24 日開放，之後從 3 座倉庫擴展到 26 座。' },
+  { id: 'huashan', name: '華山 1914 文化創意產業園區', cat: 'public', gov: 'private', county: 'TPE', type: 'cyart', start: 2007, end: 2007,
+    desc: '1914 年日治時期酒廠改建的文創園區，2007 年由台灣文創發展公司以促參方式取得營運權，是台灣第一個民間營運的文創園區，一年有上千場展演。' },
+  { id: 'xinzhuang', name: '台北捷運新莊線', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#f8b61c', underground: true, start: 2001, end: 2013,
+    desc: '中和新蘆線的新莊支線，台北市段在 2010 年 11 月通車，2013 年 6 月 29 日全線通車到迴龍。開工年為概略值。' },
+  { id: 'dingpu', name: '板南線頂埔延伸段', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#0070bd', underground: true, start: 2009, end: 2015,
+    desc: '板南線從永寧延伸到頂埔，現在也是三鶯線的起點。年份為概略值。' },
+  { id: 'tc_shulin', name: '新北捷運土城樹林線', cat: 'rail', gov: 'local', county: 'NTP', type: 'metro', line: '#0070bd', underground: true, start: 2024, end: null,
+    desc: '從土城延伸到樹林的捷運，已全面動工，目標 2031 年完工。開工年為概略值。' },
+  { id: 'a23', name: '機場捷運延伸 A23 中壢站', cat: 'rail', gov: 'central', county: 'TYN', type: 'metro', line: '#8246af', cab: 'tymrt', underground: true, start: 2023, end: null,
+    desc: '機場捷運從 A22 老街溪站再延伸到 A23 中壢站，和桃園鐵路地下化的中壢車站共構，預計 2028 年 7 月完工。開工年為概略值。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

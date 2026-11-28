@@ -1326,6 +1326,36 @@ B.paperdome = (p, g) => {
   [[-3.3, 2.8], [-3.4, -3.2], [3.3, -3.2]].forEach(([x, z]) => g.add(tree(x, z, 1.2)));
 };
 
+// 綠環塔：圓柱形玻璃塔，中段有一圈環狀露天平台
+B.ringtower = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(5.6, 1.4, 4.6, facadeMat('#d9dee1', '#56778e', 10, 3, 0.12), 0, 0, -0.4));
+  const skin = facadeMat('#cdd8de', '#3f6a8a', 12, 24, 0.08);
+  add(g, cyl(1.5, 1.5, 9.6, skin, 24, 0, 1.4, -0.6));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.18, 8, 32), M.white()); ring.rotation.x = Math.PI / 2; ring.position.set(0, 7.2, -0.6); g.add(ring);
+  const deck = cyl(2.05, 2.05, 0.08, M.grass(), 32, 0, 7.15, -0.6); g.add(deck);
+  add(g, cyl(1.55, 1.55, 0.2, M.white(), 24, 0, 11, -0.6));
+  g.add(tree(-3.3, 3.2), tree(3.3, 3.2));
+};
+// 台中之鑽：上下收窄、切成多面的鑽石形大樓
+B.diamond = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(5.4, 1.4, 4.4, facadeMat('#d8d4cc', '#5d7486', 10, 3, 0.12), 0, 0, -0.4));
+  const prof = [[0.9, 0], [1.6, 2.4], [1.9, 5.4], [1.4, 8.6], [0.5, 9.8], [0, 10]];
+  const t = lathe(prof, mat('#9fc3d6', { metalness: 0.55, roughness: 0.15, flatShading: true }), 6);
+  t.position.set(0, 1.4, -0.6); t.rotation.y = Math.PI / 6; g.add(t);
+  g.add(tree(-3.3, 3.2), tree(3.3, 3.2));
+};
+// 未來之心：高鐵站旁的雙塔與站前廣場
+B.gateway = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(7, 1.6, 3.6, facadeMat('#e2e5e7', '#4f7a96', 12, 3, 0.12), 0, 0, -1));
+  const skin = facadeMat('#d2dbe0', '#3f6a8a', 5, 18, 0.1);
+  add(g, box(2, 6.2, 2, skin, -2, 1.6, -1.4), box(2.2, 8.4, 2.2, skin, 2, 1.6, -1.2));
+  add(g, box(7.4, 0.12, 1.6, M.white(), 0, 1.6, 1.6));
+  for (const x of [-3.4, -1.7, 0, 1.7, 3.4]) add(g, cyl(0.07, 0.07, 1.6, M.steel(), 6, x, 0, 2.3));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));

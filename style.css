@@ -152,3 +152,51 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .yearbox b { font-size: 20px; }
   #ticks span:nth-child(even) { visibility: hidden; }
 }
+
+/* ── 縣市島國 ── */
+.flag { width: 14px; height: 10px; border-radius: 2px; background: var(--c, var(--f)); flex: none; box-shadow: inset 0 -2px 0 rgba(255,255,255,0.6); }
+.county-label {
+  pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 900; letter-spacing: 0.06em;
+  color: #fff; background: var(--c); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); transition: transform 0.15s;
+}
+.county-label .flag { background: #fff; box-shadow: none; width: 6px; height: 6px; border-radius: 50%; }
+.county-label:hover, .county-label.sel { transform: scale(1.12); }
+.far .county-label { font-size: 12px; padding: 3px 8px; }
+.far .label { display: none; }
+
+#legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); align-items: center; }
+#legend b { color: var(--ink); margin-right: 2px; }
+#legend span { display: inline-flex; align-items: center; gap: 4px; }
+#legend i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+
+#list li.group {
+  position: sticky; top: 0; z-index: 1; background: rgba(246, 248, 249, 0.96); margin-top: 6px;
+  font-weight: 900; font-size: 13px; padding: 6px 8px; border-radius: 8px; gap: 8px;
+}
+#list li.group small { margin-left: auto; color: var(--muted); font-weight: 500; }
+#list .gov { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #e6edf7; color: #1f4f99; font-weight: 700; }
+
+#info .govtag { margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 11px; color: #fff; background: var(--g); }
+#info .cty {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff;
+  border-radius: 99px; padding: 2px 10px 2px 8px; font-size: 13px;
+}
+#info .cty:hover { border-color: var(--f); }
+#info .ctys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.badge.net { background: #e6edf7; color: #1f4f99; }
+#info .nation { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+#info .nation h2 { margin: 0; }
+#info .nation small { color: var(--muted); font-size: 12px; }
+.bigflag {
+  width: 64px; height: 44px; border-radius: 6px; color: #fff; font-weight: 900; font-size: 18px;
+  display: grid; place-items: center; box-shadow: inset 0 -6px 0 rgba(255,255,255,0.5), 0 3px 8px rgba(0,0,0,0.2); flex: none;
+}
+#info .mini { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+#info .mini li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 14px; border-radius: 6px; cursor: pointer; }
+#info .mini li:hover { background: rgba(31, 42, 51, 0.05); }
+#info .mini li.none { color: var(--muted); cursor: default; }
+#info .mini em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--muted); }
+#info .mini em.building { color: var(--amber); font-weight: 700; }
+#info .links { font-size: 13px; color: var(--muted); margin-top: 10px; }
+#info .links b { color: var(--ink); }

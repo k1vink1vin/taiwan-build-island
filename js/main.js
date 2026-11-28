@@ -1,52 +1,25 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { PROJECTS, CATEGORIES } from './data.js';
-import { buildModel, mat, tree, box } from './models.js';
+import { PROJECTS, CATEGORIES, COUNTIES, NETWORK, SEA_AIR, GOV } from './data.js';
+import { buildModel, mat, box, cyl, train, facadeMat, M } from './models.js';
 
-// ───────── 座標：經緯度 → 島上的位置 ─────────
-const K = 40, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
+// ───────── 基本常數 ─────────
+const K = 75, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
 const geo = (lon, lat) => new THREE.Vector2((lon - LON0) * K * COSL, -(lat - LAT0) * K);
-const TOP = 1.2;           // 島的地面高度
-const PLOT = 7.4;          // 每塊建地的間距
-
-// 台灣本島的大略輪廓（經度, 緯度）
-const OUTLINE = [
-  [121.51, 25.30], [121.62, 25.29], [121.75, 25.16], [121.93, 25.02], [121.85, 24.88], [121.82, 24.62],
-  [121.86, 24.47], [121.70, 24.20], [121.62, 23.98], [121.52, 23.65], [121.42, 23.35], [121.33, 23.08],
-  [121.18, 22.78], [121.02, 22.55], [120.88, 22.30], [120.86, 22.00], [120.82, 21.90], [120.72, 21.94],
-  [120.70, 22.12], [120.62, 22.30], [120.52, 22.42], [120.40, 22.48], [120.28, 22.56], [120.20, 22.78],
-  [120.12, 23.00], [120.05, 23.20], [120.12, 23.50], [120.18, 23.75], [120.30, 24.00], [120.45, 24.25],
-  [120.62, 24.50], [120.80, 24.68], [120.93, 24.85], [121.02, 25.05], [121.20, 25.12], [121.38, 25.20],
-];
-const outline2D = OUTLINE.map(([lo, la]) => geo(lo, la));
-function inside(p, poly = outline2D) {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i], b = poly[j];
-    if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c;
-  }
-  return c;
-}
-const insideSquare = (p, r, poly) => [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]]
-  .every(([dx, dy]) => inside(new THREE.Vector2(p.x + dx, p.y + dy), poly));
-
-// 金門：放在西邊的小島
-const KINMEN_C = new THREE.Vector2(-62, -12);
-const kinmenPoly = Array.from({ length: 10 }, (_, i) => {
-  const a = i / 10 * Math.PI * 2, r = 9 + Math.sin(i * 2.3) * 1.5;
-  return new THREE.Vector2(KINMEN_C.x + Math.cos(a) * r * 1.3, KINMEN_C.y + Math.sin(a) * r);
-});
-
-// 高鐵路線（台北→左營）
-const HSR = [
-  [121.61, 25.05], [121.52, 25.05], [121.46, 25.01], [121.21, 25.01], [121.04, 24.81], [120.82, 24.61],
-  [120.62, 24.11], [120.57, 23.87], [120.42, 23.74], [120.32, 23.46], [120.29, 22.92], [120.31, 22.69],
-].map(([lo, la]) => geo(lo, la));
-
+const TOP = 1.2;          // 島的地面高度
+const PLOT = 9.8;         // 建地中心的最小間距
+const GAP = 7;            // 島與島之間的海峽寬度
 const tickers = [];
+let seed = 20101;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-// ───────── three.js 基本設定 ─────────
+const BIOME_NAME = {
+  metro: '都會', city: '城市', farm: '農業平原', hills: '丘陵', mountain: '高山', tropical: '熱帶',
+  coast: '海岸', harbor: '港都', basalt: '玄武岩群島', minnan: '閩南聚落', stone: '石頭屋聚落',
+};
+
+// ───────── three.js ─────────
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -55,7 +28,6 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 app.appendChild(renderer.domElement);
-
 const labelRenderer = new CSS2DRenderer();
 labelRenderer.setSize(innerWidth, innerHeight);
 labelRenderer.domElement.className = 'labels';
@@ -64,229 +36,622 @@ app.appendChild(labelRenderer.domElement);
 const scene = new THREE.Scene();
 const SKY_DAY = new THREE.Color('#bfe3f2'), SKY_NIGHT = new THREE.Color('#0d1b2a');
 scene.background = SKY_DAY.clone();
-scene.fog = new THREE.Fog(SKY_DAY.clone(), 220, 520);
-
-const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.5, 1500);
-camera.position.set(110, 150, 150);
+scene.fog = new THREE.Fog(SKY_DAY.clone(), 500, 1100);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.5, 3000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.44;
-controls.minDistance = 12; controls.maxDistance = 360;
-controls.target.set(0, 0, -5);
+controls.minDistance = 12; controls.maxDistance = 750;
+controls.autoRotateSpeed = 0.3;
 
 const hemi = new THREE.HemisphereLight('#ffffff', '#6a8d5a', 1.1);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight('#fff3dd', 2.2);
-sun.position.set(80, 140, 60);
+const sun = new THREE.DirectionalLight('#fff3dd', 2.3);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 400 });
-sun.shadow.bias = -0.0005;
-scene.add(sun);
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
 
 // ───────── 海 ─────────
-const seaGeo = new THREE.PlaneGeometry(900, 900, 90, 90);
+const seaGeo = new THREE.PlaneGeometry(2000, 2000, 100, 100);
 seaGeo.rotateX(-Math.PI / 2);
 const seaBase = seaGeo.attributes.position.array.slice();
-const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({
-  color: '#3d8fc4', flatShading: true, roughness: 0.35, metalness: 0.1, transparent: true, opacity: 0.93,
-}));
+const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: '#3d8fc4', flatShading: true, roughness: 0.35, metalness: 0.1 }));
 sea.receiveShadow = true;
 scene.add(sea);
 
-// ───────── 島 ─────────
-function makeIsland(poly, depth = 5) {
-  const shape = new THREE.Shape(poly.map(p => new THREE.Vector2(p.x, -p.y)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 2.2, bevelSegments: 2 });
+// ═════════ 1. 縣市島國 ═════════
+const plotProjects = PROJECTS.filter(p => !p.route);
+const counties = COUNTIES.map((c, i) => {
+  const plots = plotProjects.filter(p => p.county === c.id);
+  let R = 10 + 5.4 * Math.sqrt(plots.length);
+  if (c.biome === 'mountain') R += 6;
+  if (c.outlying) R = Math.max(8.5, R - 2);
+  const pos = geo(c.lon, c.lat);
+  return { ...c, plots, R, pos, anchor: pos.clone(), phase: i * 1.7 + 0.3 };
+});
+const byId = Object.fromEntries(counties.map(c => [c.id, c]));
+const radiusAt = (c, a) => c.R * (1 + 0.07 * Math.sin(3 * a + c.phase) + 0.05 * Math.sin(5 * a + c.phase * 2.3) + 0.03 * Math.sin(7 * a + c.phase * 0.7));
+const inIsland = (c, x, z, margin = 0) => {
+  const dx = x - c.pos.x, dz = z - c.pos.y;
+  return Math.hypot(dx, dz) < radiusAt(c, Math.atan2(dz, dx)) - margin;
+};
+const countyAt = (x, z) => counties.find(c => Math.abs(x - c.pos.x) < c.R * 1.2 && Math.abs(z - c.pos.y) < c.R * 1.2 && inIsland(c, x, z));
+
+// 把島推開，保持大致的地理位置
+for (let it = 0; it < 700; it++) {
+  for (let i = 0; i < counties.length; i++) for (let j = i + 1; j < counties.length; j++) {
+    const a = counties[i], b = counties[j];
+    const d = b.pos.clone().sub(a.pos); const L = d.length() || 0.01;
+    const need = (a.R + b.R) * 1.15 + GAP;
+    if (L < need) { d.multiplyScalar((need - L) / L * 0.5); a.pos.sub(d); b.pos.add(d); }
+  }
+  for (const c of counties) c.pos.lerp(c.anchor, 0.003);
+}
+
+const sandMat = mat('#e8d49c');
+function makeIsland(c) {
+  const pts = [];
+  for (let k = 0; k < 72; k++) { const a = k / 72 * Math.PI * 2, r = radiusAt(c, a); pts.push(new THREE.Vector2(c.pos.x + Math.cos(a) * r, -(c.pos.y + Math.sin(a) * r))); }
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 5, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 2.2, bevelSegments: 2 });
   g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, [mat('#8cc56b'), mat('#e8d49c')]);
-  m.position.y = TOP - depth - 1.2;
-  m.receiveShadow = true; m.castShadow = true;
+  const m = new THREE.Mesh(g, [mat(c.ground), sandMat]);
+  m.position.y = TOP - 6.2; m.receiveShadow = true; m.castShadow = true;
   scene.add(m);
-  return m;
+  // 國界：沿著海岸的彩色邊線
+  const edge = [];
+  for (let k = 0; k < 72; k++) { const a = k / 72 * Math.PI * 2, r = radiusAt(c, a) - 0.4; edge.push(new THREE.Vector3(c.pos.x + Math.cos(a) * r, TOP + 0.08, c.pos.y + Math.sin(a) * r)); }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 144, 0.28, 5, true), mat(c.flag));
+  scene.add(tube);
 }
-makeIsland(outline2D);
-makeIsland(kinmenPoly);
+counties.forEach(makeIsland);
 
-// ───────── 安排建地位置（依真實位置，再互相推開避免重疊） ─────────
-const hsrSamples = [];
-for (let i = 0; i < HSR.length - 1; i++) for (let t = 0; t < 1; t += 0.1) hsrSamples.push(HSR[i].clone().lerp(HSR[i + 1], t));
-
-const nodes = PROJECTS.map(p => {
-  const anchor = p.islands ? KINMEN_C.clone() : geo(p.lon, p.lat);
-  return { p, anchor, pos: anchor.clone(), poly: p.islands ? kinmenPoly : outline2D };
-});
-for (let iter = 0; iter < 600; iter++) {
-  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
-    const a = nodes[i], b = nodes[j];
-    const d = b.pos.clone().sub(a.pos); let L = d.length();
-    if (L < PLOT) {
-      if (L < 1e-3) { d.set(Math.random() - 0.5, Math.random() - 0.5); L = d.length(); }
-      d.multiplyScalar((PLOT - L) / L * 0.5);
-      a.pos.sub(d); b.pos.add(d);
-    }
+// ═════════ 2. 中央路網 ═════════
+const STYLE = {
+  hsr:     { y: TOP + 3.0, w: 1.9, off: 3.4, deck: '#d9d5cc', pillar: 0.7 },
+  tra:     { y: TOP + 0.7, w: 1.6, off: -3.4, deck: '#8f8474', pillar: 0.6 },
+  freeway: { y: TOP + 1.7, w: 2.8, off: 0, deck: '#55585d', pillar: 0.8 },
+  road:    { y: TOP + 1.0, w: 1.9, off: 0.8, deck: '#5b5e62', pillar: 0.6 },
+  mrt:     { y: TOP + 2.3, w: 1.2, off: 6.8, deck: '#d7d1e0', pillar: 0.5 },
+};
+function makeCurve(ids, closed = false) {
+  const pts = ids.map(id => new THREE.Vector3(byId[id].pos.x, 0, byId[id].pos.y));
+  if (pts.length === 2) { // 兩點之間稍微彎一下，比較自然
+    const mid = pts[0].clone().lerp(pts[1], 0.5), n = new THREE.Vector3(-(pts[1].z - pts[0].z), 0, pts[1].x - pts[0].x).normalize();
+    pts.splice(1, 0, mid.add(n.multiplyScalar(pts[0].distanceTo(pts[1]) * 0.06)));
+    return { curve: new THREE.CatmullRomCurve3(pts, false, 'centripetal'), knot: i => (i === 0 ? 0 : 1) };
   }
-  for (const n of nodes) {
-    n.pos.lerp(n.anchor, 0.01);
-    for (const s of hsrSamples) {
-      const d = n.pos.clone().sub(s), L = d.length();
-      if (L < 5 && L > 1e-3) n.pos.add(d.multiplyScalar((5 - L) / L * 0.3));
+  const curve = new THREE.CatmullRomCurve3(pts, closed, 'centripetal');
+  return { curve, knot: i => closed ? i / pts.length : i / (pts.length - 1) };
+}
+// 沿曲線取樣，並往側邊偏移
+function sample(curve, t0, t1, offset, per = 1.2) {
+  const approx = curve.getLength() * (t1 - t0);
+  const N = Math.max(8, Math.ceil(approx / per));
+  const out = [];
+  for (let k = 0; k <= N; k++) {
+    const t = t0 + (t1 - t0) * k / N;
+    const p = curve.getPoint(t), d = curve.getTangent(t);
+    const n = new THREE.Vector2(-d.z, d.x).normalize();
+    out.push({ x: p.x + n.x * offset, z: p.z + n.y * offset, t });
+  }
+  return out;
+}
+// 帶狀橋面
+function ribbon(pts, y, w, th, m) {
+  const pos = [], idx = [];
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const n = new THREE.Vector2(-(b.z - a.z), b.x - a.x).normalize().multiplyScalar(w / 2);
+    pos.push(p.x + n.x, y, p.z + n.y, p.x - n.x, y, p.z - n.y, p.x + n.x, y - th, p.z + n.y, p.x - n.x, y - th, p.z - n.y);
+    if (i) {
+      const o = (i - 1) * 4, q = i * 4;
+      idx.push(o, q, o + 1, o + 1, q, q + 1, o + 2, o, q + 2, q + 2, o, q, o + 1, q + 1, o + 3, o + 3, q + 1, q + 3, o + 2, q + 2, o + 3, o + 3, q + 2, q + 3);
     }
-    if (!insideSquare(n.pos, 3.6, n.poly)) {
-      const c = n.p.islands ? KINMEN_C : new THREE.Vector2(n.anchor.x * 0.2, n.anchor.y);
-      n.pos.lerp(c, 0.08);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, m); mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+const groundY = (x, z) => (countyAt(x, z) ? TOP : -2);
+// 依弧長取點，回傳位置、方向與側向
+function follower(pts) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  const L = cum[cum.length - 1];
+  const at = (d) => {
+    d = Math.max(0, Math.min(L - 0.001, d));
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; cum[m] <= d ? lo = m : hi = m; }
+    const k = (d - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]);
+    const a = pts[lo], b = pts[hi];
+    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
+    return { x: a.x + dx * k, z: a.z + dz * k, angle: Math.atan2(-dz, dx), nx: -dz / len, nz: dx / len };
+  };
+  return { L, at };
+}
+
+const pillarList = [];       // 全部的橋墩（之後用 InstancedMesh 一次畫）
+const routeSamples = [];     // 路網經過的點，用來讓建地避開
+const routeLookup = {};      // 每條路網的曲線
+function addPillars(pts, y, size, every = 3.4, list = pillarList) {
+  let acc = every;
+  for (let i = 1; i < pts.length; i++) {
+    acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+    if (acc < every) continue; acc = 0;
+    const gy = groundY(pts[i].x, pts[i].z);
+    list.push({ x: pts[i].x, z: pts[i].z, y0: gy, h: y - 0.3 - gy, s: size });
+  }
+}
+function pillarsMesh(list, m) {
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), m, Math.max(1, list.length));
+  const d = new THREE.Object3D();
+  list.forEach((p, i) => { d.position.set(p.x, p.y0, p.z); d.scale.set(p.s, Math.max(0.1, p.h), p.s); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+  im.count = list.length; im.castShadow = true;
+  return im;
+}
+
+// 國門：路網進入一個縣市的地方
+function gates(pts, y, w, group) {
+  let prev = countyAt(pts[0].x, pts[0].z);
+  for (let i = 1; i < pts.length; i++) {
+    const c = countyAt(pts[i].x, pts[i].z);
+    if (c && c !== prev) {
+      const f = follower([pts[i - 1], pts[i]]).at(0);
+      const g = new THREE.Group();
+      const m = mat(c.flag);
+      g.add(box(0.25, 2, 0.25, m, 0, 0, w / 2 + 0.2), box(0.25, 2, 0.25, m, 0, 0, -w / 2 - 0.2), box(0.35, 0.45, w + 0.8, m, 0, 2, 0), box(0.36, 0.18, w + 0.82, M.white(), 0, 2.1, 0));
+      g.position.set(pts[i].x, y, pts[i].z); g.rotation.y = f.angle;
+      group.add(g);
     }
+    prev = c;
   }
 }
 
-// ───────── 放建築 ─────────
-const pickables = [];
-const items = nodes.map(n => {
-  const color = CATEGORIES[n.p.cat].color;
-  const model = buildModel(n.p, color);
-  model.position.set(n.pos.x, TOP + 0.25, n.pos.y);
-  model.rotation.y = 0;
-  model.traverse(o => { if (o.isMesh) { o.userData.item = model; pickables.push(o); } });
-  scene.add(model);
+const network = new THREE.Group(); scene.add(network);
+const netItems = [];
+for (const r of NETWORK) {
+  const st = STYLE[r.kind];
+  const { curve, knot } = makeCurve(r.counties, r.loop);
+  const pts = sample(curve, 0, 1, st.off);
+  routeLookup[r.id] = { curve, knot, st, ids: r.counties, pts };
+  routeSamples.push(...pts.map(p => ({ x: p.x, z: p.z, w: st.w })));
+  const g = new THREE.Group();
+  const deck = ribbon(pts, st.y, st.w, 0.35, mat(st.deck, { side: THREE.DoubleSide }));
+  g.add(deck);
+  addPillars(pts, st.y, st.pillar);
+  gates(pts, st.y, st.w, g);
+  decorateRoute(r.kind, pts, st, g, r);
+  network.add(g);
+  const item = { kind: 'network', r, g, anchor: new THREE.Vector3(pts[pts.length >> 1].x, st.y, pts[pts.length >> 1].z) };
+  deck.userData.pick = item; netItems.push(item);
+}
 
-  const div = document.createElement('div');
-  div.className = 'label';
-  div.style.setProperty('--c', color);
-  div.textContent = n.p.name;
-  div.onclick = () => select(item);
-  const label = new CSS2DObject(div);
-  label.position.set(0, model.userData.height + 1.2, 0);
-  model.add(label);
-
-  const item = { p: n.p, model, label, div, grow: 0, target: 0, state: 'hidden' };
-  model.userData.item = item;
-  return item;
-});
-
-// ───────── 高鐵 ─────────
-(function buildHSR() {
-  const pts = HSR.map(p => new THREE.Vector3(p.x, TOP + 2, p.y));
-  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-  const deck = new THREE.Mesh(new THREE.TubeGeometry(curve, 300, 0.55, 4, false), mat('#d8d4cc'));
-  deck.scale.y = 1; deck.castShadow = true; deck.receiveShadow = true; scene.add(deck);
-  const L = curve.getLength();
-  for (let d = 0; d < L; d += 4) {
-    const p = curve.getPointAt(d / L);
-    const pillar = box(0.5, 2, 0.5, mat('#bdb8ad'), p.x, TOP - 0.2, p.z);
-    scene.add(pillar);
+// 軌道、車道標線、電車線與行駛的車輛
+function decorateRoute(kind, pts, st, g, r, opts = {}) {
+  const y = st.y;
+  if (kind === 'hsr' || kind === 'tra' || kind === 'mrt') {
+    const gauge = kind === 'hsr' ? 0.42 : 0.36;
+    for (const s of [-1, 1]) for (const side of kind === 'mrt' ? [0] : [-0.45, 0.45]) {
+      g.add(ribbon(offsetPts(pts, side + s * gauge / 2), y + 0.06, 0.07, 0.06, M.steel()));
+    }
   }
-  // 高鐵列車
-  const trainG = new THREE.Group();
+  if (kind === 'freeway' || kind === 'road') {
+    for (const s of [-1, 1]) g.add(ribbon(offsetPts(pts, s * (st.w / 2 - 0.15)), y + 0.02, 0.07, 0.02, M.white()));
+    g.add(ribbon(offsetPts(pts, 0), y + 0.02, 0.05, 0.02, mat('#f2c14e')));
+  }
+  if (opts.noVehicles) return;
+  const f = follower(pts);
+  if (kind === 'hsr') {
+    for (let n = 0; n < 2; n++) movingTrain(g, f, y, { body: '#f7f7f5', stripe: '#f27022', cars: 6, len: 2.2, w: 0.7, h: 0.7 }, 14, n * 0.5, false, 0.45);
+  } else if (kind === 'tra') {
+    const liveries = [['#f4f4f4', '#f08c1a'], ['#f2f2f2', '#1f4f99'], ['#f6f6f6', '#c8102e']];
+    for (let n = 0; n < 3; n++) movingTrain(g, f, y, { body: liveries[n][0], stripe: liveries[n][1], cars: 5, len: 1.7, w: 0.6, h: 0.6 }, 8, n / 3, r && r.loop, n % 2 ? 0.45 : -0.45);
+  } else if (kind === 'mrt') {
+    for (let n = 0; n < 2; n++) movingTrain(g, f, y, { body: '#eef0f4', stripe: '#8246af', cars: 4, len: 1.5, w: 0.55, h: 0.55 }, 9, n * 0.5, false, 0);
+  } else if (kind === 'freeway' || kind === 'road') {
+    const colors = ['#d9413a', '#f2c14e', '#2e86ab', '#eeeeee', '#333333', '#4f9a45', '#ffffff'];
+    const n = Math.min(40, Math.floor(f.L / 6));
+    const cars = [];
+    for (let i = 0; i < n; i++) {
+      const c = new THREE.Group();
+      const truck = i % 6 === 0;
+      c.add(box(truck ? 1.2 : 0.6, truck ? 0.45 : 0.24, 0.32, mat(colors[i % colors.length])), box(0.3, 0.16, 0.3, M.darkGlass(), truck ? 0.4 : -0.03, truck ? 0.3 : 0.22, 0));
+      g.add(c); cars.push({ c, d: rnd() * f.L, dir: i % 2 ? 1 : -1, v: 5 + rnd() * 4, lane: (i % 2 ? 1 : -1) * (st.w / 4) });
+    }
+    tickers.push((t, dt) => cars.forEach(o => {
+      o.d = (o.d + o.v * dt * o.dir + f.L) % f.L;
+      const p = f.at(o.d);
+      o.c.position.set(p.x + p.nx * o.lane, y + 0.03, p.z + p.nz * o.lane);
+      o.c.rotation.y = p.angle + (o.dir < 0 ? Math.PI : 0);
+    }));
+  }
+}
+function offsetPts(pts, off) {
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const n = new THREE.Vector2(-(b.z - a.z), b.x - a.x).normalize();
+    return { x: p.x + n.x * off, z: p.z + n.y * off };
+  });
+}
+function movingTrain(g, f, y, livery, speed, phase, loop, lane) {
   const cars = [];
-  for (let i = 0; i < 6; i++) {
-    const c = new THREE.Group();
-    c.add(box(2.4, 0.8, 0.9, mat('#f7f7f5')), box(2.42, 0.18, 0.92, mat('#f27022'), 0, 0.15, 0), box(2.3, 0.2, 0.93, mat('#2b2f33'), 0, 0.5, 0));
-    trainG.add(c); cars.push(c);
+  for (let i = 0; i < livery.cars; i++) {
+    const c = train({ ...livery, cars: 1, nose: (i === 0 || i === livery.cars - 1) && livery.len > 1.6 });
+    g.add(c); cars.push(c);
   }
-  scene.add(trainG);
-  let s = 0, dir = 1;
+  let d = phase * f.L, dir = 1;
+  const span = livery.cars * (livery.len + 0.08);
   tickers.push((t, dt) => {
-    s += dt * 12 * dir;
-    if (s > L - 16) { s = L - 16; dir = -1; }
-    if (s < 0) { s = 0; dir = 1; }
+    if (loop) d = (d + speed * dt) % f.L;
+    else {
+      d += speed * dt * dir;
+      if (d > f.L - 1) { d = f.L - 1; dir = -1; }
+      if (d < span) { d = span; dir = 1; }
+    }
     cars.forEach((c, i) => {
-      const u = Math.min(1, Math.max(0, (s + i * 2.6) / L));
-      const p = curve.getPointAt(u), tan = curve.getTangentAt(u);
-      c.position.set(p.x, p.y + 0.55, p.z);
-      c.rotation.y = Math.atan2(-tan.z, tan.x);
+      let di = d - i * (livery.len + 0.08);
+      if (loop) di = (di + f.L) % f.L;
+      const p = f.at(di);
+      c.position.set(p.x + p.nx * lane, y + 0.08, p.z + p.nz * lane);
+      c.rotation.y = p.angle;
     });
   });
-})();
-
-// ───────── 裝飾：山、樹、房子 ─────────
-const occupied = nodes.map(n => n.pos);
-const free = (p, r) => occupied.every(o => o.distanceTo(p) > r) && hsrSamples.every(o => o.distanceTo(p) > 2.5);
-function rand(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-const rnd = rand(20101);
-
-// 中央山脈
-const mountainMats = [mat('#5f8f4e'), mat('#6f9e55'), mat('#7d8a6a')];
-for (let i = 0; i < 260; i++) {
-  const lat = 22.2 + rnd() * 2.9;
-  const spine = 121.0 + (lat - 22.2) * 0.12 + (lat > 24.2 ? -(lat - 24.2) * 0.35 : 0);
-  const lon = spine + (rnd() - 0.5) * 0.5;
-  const p = geo(lon, lat);
-  if (!inside(p) || !insideSquare(p, 3, outline2D) || !free(p, 7)) continue;
-  const centrality = 1 - Math.min(1, Math.abs(lat - 23.5) / 1.6);
-  const h = 4 + rnd() * 6 + centrality * 9;
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(3 + rnd() * 3, h, 6 + Math.floor(rnd() * 3)), mountainMats[i % 3]);
-  cone.position.set(p.x, TOP + h / 2 - 0.3, p.y); cone.rotation.y = rnd() * 6;
-  cone.castShadow = cone.receiveShadow = true; scene.add(cone);
-  if (h > 14) {
-    const snow = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.2, 6), mat('#f4f6f2'));
-    snow.position.set(p.x, TOP + h - 1.4, p.y); scene.add(snow);
+}
+// 台鐵電車線（南迴段另外由專案控制）
+function catenary(pts, y, list) {
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+    if (acc < 3) continue; acc = 0;
+    const a = pts[i - 1], b = pts[i], n = new THREE.Vector2(-(b.z - a.z), b.x - a.x).normalize();
+    list.push({ x: b.x + n.x * 1.0, z: b.z + n.y * 1.0, y0: y, h: 1.6, s: 0.08 });
   }
 }
-// 樹
-for (let i = 0; i < 700; i++) {
-  const p = new THREE.Vector2(-40 + rnd() * 85, -70 + rnd() * 140);
-  if (!inside(p) || !insideSquare(p, 1.5, outline2D) || !free(p, 4.6)) continue;
-  const t = tree(p.x, p.y, 1.2 + rnd() * 1.2); t.position.y = TOP; scene.add(t);
-}
-for (let i = 0; i < 40; i++) {
-  const p = KINMEN_C.clone().add(new THREE.Vector2((rnd() - 0.5) * 22, (rnd() - 0.5) * 16));
-  if (!insideSquare(p, 1, kinmenPoly) || !free(p, 4.6)) continue;
-  const t = tree(p.x, p.y, 1.3); t.position.y = TOP; scene.add(t);
-}
-// 城市房子
-const houseCols = ['#efe6d2', '#e4d6bd', '#d9cdb5', '#f2ede3', '#cfd8dc'];
-[[121.52, 25.04, 26], [121.30, 24.99, 12], [120.97, 24.80, 10], [120.67, 24.15, 18], [120.21, 23.00, 14],
- [120.31, 22.63, 20], [120.45, 23.48, 8], [121.60, 23.98, 6], [121.15, 22.76, 6], [121.75, 24.75, 6]]
-  .forEach(([lo, la, n]) => {
-    const c = geo(lo, la);
-    for (let i = 0; i < n * 3; i++) {
-      const p = c.clone().add(new THREE.Vector2((rnd() - 0.5) * 22, (rnd() - 0.5) * 22));
-      if (!insideSquare(p, 1.5, outline2D) || !free(p, 4.8)) continue;
-      const h = 0.8 + rnd() * (n > 15 ? 4 : 2);
-      const b = box(1.2 + rnd() * 0.8, h, 1.2 + rnd() * 0.8, mat(houseCols[i % 5]), p.x, TOP, p.y);
-      b.rotation.y = Math.floor(rnd() * 4) * Math.PI / 2;
-      scene.add(b);
-      occupied.push(p);
+
+// ═════════ 3. 中央的線狀工程（屬於某條路網的一段，或新的一條線） ═════════
+const routeItems = [];
+for (const p of PROJECTS.filter(p => p.route)) {
+  const r = p.route, g = new THREE.Group();
+  let pts, st;
+  if (r.on) {
+    const base = routeLookup[r.on];
+    const i0 = base.ids.indexOf(r.from), i1 = base.ids.indexOf(r.to);
+    st = base.st;
+    pts = sample(base.curve, base.knot(i0), base.knot(i1), st.off);
+    if (r.style === 'upperdeck') {
+      const up = { ...st, y: st.y + 1.9, w: st.w - 0.3 };
+      g.add(ribbon(pts, up.y, up.w, 0.3, mat('#c7c4bd', { side: THREE.DoubleSide })));
+      const pl = []; addPillars(offsetPts(pts, st.w / 2 + 0.3), up.y, 0.4, 3.4, pl); g.add(pillarsMesh(pl, M.concrete()));
+      decorateRoute('freeway', pts, up, g, null);
+      p._y = up.y;
+    } else if (r.style === 'electrify') {
+      const pl = []; catenary(pts, st.y, pl); g.add(pillarsMesh(pl, M.dark()));
+      g.add(ribbon(offsetPts(pts, 0.45), st.y + 1.5, 0.04, 0.03, M.dark()), ribbon(offsetPts(pts, -0.45), st.y + 1.5, 0.04, 0.03, M.dark()));
+      p._y = st.y + 1.6;
     }
-  });
-
-// 小船
-const boats = [];
-for (let i = 0; i < 8; i++) {
-  const b = new THREE.Group();
-  b.add(box(2, 0.4, 0.8, mat('#ffffff')), box(0.8, 0.5, 0.6, mat('#2e86ab'), -0.3, 0.4, 0));
-  b.userData = { r: 95 + i * 9, a: i * 0.8, s: 0.02 + (i % 3) * 0.008 };
-  scene.add(b); boats.push(b);
+  } else {
+    st = STYLE[r.kind];
+    const { curve } = makeCurve(r.counties);
+    pts = sample(curve, 0, 1, st.off);
+    routeSamples.push(...pts.map(q => ({ x: q.x, z: q.z, w: st.w })));
+    const deckM = mat(r.kind === 'mrt' ? st.deck : st.deck, { side: THREE.DoubleSide });
+    g.add(ribbon(pts, st.y, st.w, 0.35, deckM));
+    if (r.kind === 'mrt') g.add(ribbon(offsetPts(pts, st.w / 2), st.y + 0.05, 0.12, 0.2, mat(r.color)), ribbon(offsetPts(pts, -st.w / 2), st.y + 0.05, 0.12, 0.2, mat(r.color)));
+    const pl = []; addPillars(pts, st.y, st.pillar, 3.4, pl); g.add(pillarsMesh(pl, M.concrete()));
+    gates(pts, st.y, st.w, g);
+    p._y = st.y;
+    p._deckKind = r.kind;
+  }
+  const mid = pts[pts.length >> 1];
+  const anchor = new THREE.Vector3(mid.x, p._y, mid.z);
+  // 施工中：起重機和橘色標示
+  const site = new THREE.Group();
+  site.add(ribbon(pts, p._y + 0.05, (st.w || 2) + 0.4, 0.05, mat('#f0a530', { transparent: true, opacity: 0.55 })));
+  const crane = new THREE.Group();
+  for (let yy = 0; yy < p._y + 4; yy += 0.6) crane.add(box(0.3, 0.58, 0.3, mat('#f2b134'), 0, yy, 0));
+  const jib = new THREE.Group(); jib.add(box(6, 0.2, 0.2, mat('#f2b134'), 1.8, 0, 0)); jib.position.y = p._y + 4; crane.add(jib);
+  crane.position.set(mid.x + 3, groundY(mid.x + 3, mid.z), mid.z + 3);
+  site.add(crane);
+  tickers.push(t => { jib.rotation.y = Math.sin(t * 0.3) * 1.3; });
+  g.add(site);
+  scene.add(g);
+  // 完工後才有車
+  const vehicles = new THREE.Group(); g.add(vehicles);
+  if (!r.on) decorateRoute(r.kind, pts, st, vehicles, null);
+  routeItems.push({ p, g, site, vehicles, pts, anchor });
 }
 
-// ───────── 狀態、篩選、時間軸 ─────────
-const YEAR_MIN = 2010, YEAR_MAX = 2026;
-const state = {
-  year: YEAR_MAX,
-  cats: new Set(Object.keys(CATEGORIES)),
-  status: 'all', // all | done | building
-  query: '',
-  labels: true,
-  night: false,
-  selected: null,
+// 台鐵電車線（扣掉南迴段）
+{
+  const tra = routeLookup.tra, pl = [];
+  const i0 = tra.knot(tra.ids.indexOf('PIF')), i1 = tra.knot(tra.ids.indexOf('TTT'));
+  const parts = [tra.pts.filter(p => p.t <= i0), tra.pts.filter(p => p.t >= i1)];
+  parts.forEach(part => catenary(part, tra.st.y, pl));
+  network.add(pillarsMesh(pl, M.dark()));
+}
+network.add(pillarsMesh(pillarList, M.concrete()));
+
+// ═════════ 4. 縣市裡的建地 ═════════
+const plotItems = [];
+for (const c of counties) {
+  const near = routeSamples.filter(s => Math.abs(s.x - c.pos.x) < c.R * 1.25 + 4 && Math.abs(s.z - c.pos.y) < c.R * 1.25 + 4);
+  c.near = near;
+  const nodes = c.plots.map((p, i) => {
+    const a = i * 2.4 + c.phase, r = 3 + Math.sqrt(i) * 5;
+    return { p, x: c.pos.x + Math.cos(a) * r, z: c.pos.y + Math.sin(a) * r };
+  });
+  for (let it = 0; it < 500; it++) {
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      let dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+      if (L < 1e-3) { dx = 1; dz = 0; L = 1; }
+      if (L < PLOT) { const k = (PLOT - L) / L * 0.5; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
+    }
+    for (const n of nodes) {
+      for (const s of near) {
+        const dx = n.x - s.x, dz = n.z - s.z, L = Math.hypot(dx, dz), need = 5.6 + s.w / 2;
+        if (L < need && L > 1e-3) { n.x += dx / L * (need - L) * 0.3; n.z += dz / L * (need - L) * 0.3; }
+      }
+      const ok = [[-4.3, -4.3], [4.3, -4.3], [-4.3, 4.3], [4.3, 4.3]].every(([dx, dz]) => inIsland(c, n.x + dx, n.z + dz, 0.6));
+      if (!ok) { n.x += (c.pos.x - n.x) * 0.06; n.z += (c.pos.y - n.z) * 0.06; }
+    }
+  }
+  c.nodes = nodes;
+  for (const n of nodes) {
+    const model = buildModel(n.p, CATEGORIES[n.p.cat].color);
+    model.position.set(n.x, TOP + 0.25, n.z);
+    model.rotation.y = Math.round(Math.atan2(-(n.z - c.pos.y), n.x - c.pos.x) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 2;
+    scene.add(model);
+    const item = { p: n.p, model, g: model, anchor: model.position.clone(), county: c };
+    model.traverse(o => { if (o.isMesh) o.userData.pick = item; });
+    plotItems.push(item);
+  }
+}
+
+// ═════════ 5. 國旗、縣市府、地貌 ═════════
+function findSpot(c, clear, prefer = 0) {
+  let best = null, bestScore = Infinity;
+  for (let k = 0; k < 400; k++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * c.R;
+    const x = c.pos.x + Math.cos(a) * r, z = c.pos.y + Math.sin(a) * r;
+    if (!inIsland(c, x, z, clear + 0.5)) continue;
+    if (c.nodes.some(n => Math.hypot(n.x - x, n.z - z) < 5.6 + clear)) continue;
+    if (c.near.some(s => Math.hypot(s.x - x, s.z - z) < s.w / 2 + clear + 0.6)) continue;
+    if ((c.taken || []).some(q => Math.hypot(q.x - x, q.z - z) < q.r + clear)) continue;
+    const score = Math.abs(r - prefer * c.R);
+    if (score < bestScore) { bestScore = score; best = { x, z }; }
+  }
+  if (best) (c.taken ||= []).push({ ...best, r: clear });
+  return best;
+}
+function flagTexture(c) {
+  const cv = document.createElement('canvas'); cv.width = 192; cv.height = 128;
+  const g = cv.getContext('2d');
+  g.fillStyle = c.flag; g.fillRect(0, 0, 192, 128);
+  g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(0, 100, 192, 10);
+  g.fillStyle = '#fff'; g.font = '900 62px "Noto Sans TC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(c.short, 96, 56);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const flags = [];
+const countyLabels = [];
+for (const c of counties) {
+  const spot = findSpot(c, 3.2, 0.25) || { x: c.pos.x, z: c.pos.y };
+  c.capital = spot;
+  const g = new THREE.Group(); g.position.set(spot.x, TOP, spot.z);
+  // 縣市府
+  g.add(box(3.4, 1.4, 2.2, M.white(), 0, 0, 0.6), box(3.6, 0.15, 2.4, mat(c.flag), 0, 1.4, 0.6));
+  for (const x of [-1.2, -0.4, 0.4, 1.2]) g.add(cyl(0.1, 0.1, 1.4, M.white(), 8, x, 0, 1.8));
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.8, 4), mat(c.flag)); roof.rotation.y = Math.PI / 4; roof.position.set(0, 1.95, 0.6); roof.scale.z = 0.7; g.add(roof);
+  // 旗桿與國旗
+  g.add(cyl(0.08, 0.1, 7, M.steel(), 8, -2.4, 0, -1.2));
+  const fg = new THREE.PlaneGeometry(3.2, 2.1, 12, 2); fg.translate(1.6, 0, 0);
+  const flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: flagTexture(c), side: THREE.DoubleSide, roughness: 0.8 }));
+  flag.position.set(-2.4, 6, -1.2); flag.castShadow = true; g.add(flag);
+  flags.push({ flag, base: fg.attributes.position.array.slice(), phase: c.phase });
+  scene.add(g);
+  g.traverse(o => { if (o.isMesh) o.userData.pick = { kind: 'county', c }; });
+  // 縣市名稱
+  const div = document.createElement('div');
+  div.className = 'county-label'; div.style.setProperty('--c', c.flag);
+  div.innerHTML = `<span class="flag"></span>${c.name}`;
+  div.onclick = () => selectCounty(c);
+  const lab = new CSS2DObject(div); lab.position.set(-1, 8.4, -1.2); g.add(lab);
+  countyLabels.push({ lab, div, c });
+}
+
+// ── 地貌（大量物件用 InstancedMesh） ──
+const inst = {};
+const push = (k, x, y, z, sx, sy, sz, color, ry = 0) => (inst[k] ||= []).push({ x, y, z, sx, sy, sz, color, ry });
+function decorFree(c, x, z, r = 0.8) {
+  if (!inIsland(c, x, z, r + 0.8)) return false;
+  if (c.nodes.some(n => Math.abs(n.x - x) < 4.6 + r && Math.abs(n.z - z) < 4.6 + r)) return false;
+  if (c.near.some(s => Math.hypot(s.x - x, s.z - z) < s.w / 2 + r + 0.7)) return false;
+  if ((c.taken || []).some(q => Math.hypot(q.x - x, q.z - z) < q.r + r)) return false;
+  return true;
+}
+const treeCols = ['#4c9444', '#5aa34d', '#3f8a3d', '#6aac53'];
+function scatter(c, count, fn) {
+  for (let k = 0; k < count; k++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * c.R * 1.1;
+    const x = c.pos.x + Math.cos(a) * r, z = c.pos.y + Math.sin(a) * r;
+    fn(x, z, r / c.R);
+  }
+}
+const addTree = (c, x, z, s = 1) => {
+  if (!decorFree(c, x, z, 0.5 * s)) return;
+  push('trunk', x, TOP, z, s, s * 0.6, s, '#7a5534');
+  push('crown', x, TOP + s * 0.5, z, s, s * 1.1, s, treeCols[Math.floor(rnd() * 4)]);
 };
+const addHouse = (c, x, z, w, h, color, roof) => {
+  if (!decorFree(c, x, z, w * 0.75)) return false;
+  const ry = Math.floor(rnd() * 4) * Math.PI / 2;
+  push(h > 3 ? 'tower' : 'house', x, TOP, z, w, h, w * (0.8 + rnd() * 0.4), color, ry);
+  if (roof) push('roof', x, TOP + h, z, w * 1.05, 0.5 + w * 0.15, w * 1.05, roof, ry);
+  c.taken.push({ x, z, r: w * 0.7 });
+  return true;
+};
+const houseCols = ['#f1e9d8', '#e6dac2', '#dcd1bb', '#f4efe6', '#d5dde2', '#e9e1d3'];
+for (const c of counties) {
+  c.taken ||= [];
+  const area = c.R * c.R;
+  const b = c.biome;
+  if (b === 'metro') {
+    scatter(c, area * 0.45, (x, z, r) => { const h = 1.5 + rnd() * 6 * (1.2 - r); addHouse(c, x, z, 1.2 + rnd() * 0.8, h, houseCols[Math.floor(rnd() * 6)]); });
+    scatter(c, area * 0.06, (x, z) => addTree(c, x, z, 1.2));
+  } else if (b === 'city' || b === 'harbor') {
+    scatter(c, area * 0.3, (x, z, r) => addHouse(c, x, z, 1.1 + rnd() * 0.7, 1 + rnd() * 2.6 * (1.2 - r), houseCols[Math.floor(rnd() * 6)]));
+    scatter(c, area * 0.1, (x, z) => addTree(c, x, z, 1.2 + rnd()));
+  } else if (b === 'farm') {
+    scatter(c, area * 0.06, (x, z) => {
+      if (!decorFree(c, x, z, 2.2)) return;
+      const ry = Math.floor(rnd() * 2) * Math.PI / 2;
+      for (let i = -1; i <= 1; i++) push('paddy', x + (ry ? 0 : i * 1.25), TOP, z + (ry ? i * 1.25 : 0), ry ? 3.6 : 1.1, 1, ry ? 1.1 : 3.6, rnd() < 0.3 ? '#d9c95a' : '#8cc25a');
+      c.taken.push({ x, z, r: 2.2 });
+    });
+    scatter(c, area * 0.05, (x, z) => addHouse(c, x, z, 1, 0.9, '#efe3cc', '#b0563f'));
+    scatter(c, area * 0.08, (x, z) => addTree(c, x, z, 1.2 + rnd() * 0.6));
+  } else if (b === 'hills' || b === 'coast' || b === 'tropical') {
+    if (b !== 'tropical') scatter(c, area * 0.03, (x, z) => { if (decorFree(c, x, z, 2.4)) { const h = 2 + rnd() * 3; push('cone', x, TOP - 0.2, z, 2.6 + rnd() * 1.5, h, 2.6 + rnd() * 1.5, '#6aa05a', rnd() * 6); c.taken.push({ x, z, r: 2.6 }); } });
+    scatter(c, area * 0.06, (x, z) => addHouse(c, x, z, 1, 1 + rnd(), houseCols[Math.floor(rnd() * 6)], b === 'tropical' ? null : '#a5543e'));
+    if (b === 'tropical') scatter(c, area * 0.12, (x, z) => {
+      if (!decorFree(c, x, z, 0.6)) return; const s = 1 + rnd() * 0.5;
+      push('palmTrunk', x, TOP, z, s, s * 2.2, s, '#8a6a45'); push('palm', x, TOP + s * 2.2, z, s * 1.3, s, s * 1.3, '#3f9a45', rnd() * 6);
+    });
+    scatter(c, area * 0.16, (x, z) => addTree(c, x, z, 1.1 + rnd() * 0.8));
+  } else if (b === 'mountain') {
+    scatter(c, area * 0.07, (x, z, r) => {
+      if (!decorFree(c, x, z, 2.5)) return;
+      const h = 5 + (1 - r) * 14 + rnd() * 4, w = 4 + rnd() * 3;
+      push('cone', x, TOP - 0.3, z, w, h, w, ['#5f8f4e', '#6f9e55', '#7d8a6a'][Math.floor(rnd() * 3)], rnd() * 6);
+      if (h > 15) push('cone', x, TOP - 0.3 + h * 0.78, z, w * 0.24, h * 0.22, w * 0.24, '#f4f6f2', 0);
+      c.taken.push({ x, z, r: w * 0.6 });
+    });
+    scatter(c, area * 0.12, (x, z) => addTree(c, x, z, 1.2 + rnd() * 0.6));
+  } else if (b === 'basalt') {
+    scatter(c, area * 0.14, (x, z) => { if (decorFree(c, x, z, 0.5)) push('hex', x, TOP, z, 0.7, 0.6 + rnd() * 1.4, 0.7, ['#4a4c4e', '#5b5d5f', '#3e4042'][Math.floor(rnd() * 3)]); });
+    scatter(c, area * 0.05, (x, z) => addHouse(c, x, z, 1, 0.8, '#e8e1cf', '#7c8b9a'));
+  } else if (b === 'minnan') {
+    scatter(c, area * 0.08, (x, z) => addHouse(c, x, z, 1.2, 0.8, '#b85a40', '#9c3b2a'));
+    scatter(c, area * 0.12, (x, z) => addTree(c, x, z, 1.2));
+  } else if (b === 'stone') {
+    scatter(c, area * 0.1, (x, z) => addHouse(c, x, z, 1, 0.9, '#9aa3a8', '#4b5257'));
+    scatter(c, area * 0.08, (x, z) => addTree(c, x, z, 1));
+  }
+}
+
+// 認得出來的老地標（2010 年以前的，當作背景）
+function taipei101(x, z) {
+  const g = new THREE.Group(), m = mat('#6fa3a0', { metalness: 0.4, roughness: 0.3 });
+  g.add(box(2.6, 2.2, 2.6, m));
+  for (let i = 0; i < 8; i++) { const s = cyl(1.35, 1.05, 1.3, m, 4, 0, 2.2 + i * 1.3, 0); s.rotation.y = Math.PI / 4; g.add(s); }
+  g.add(box(0.9, 1.2, 0.9, m, 0, 12.6, 0), cyl(0.06, 0.15, 3, M.steel(), 6, 0, 13.8, 0));
+  g.position.set(x, TOP, z); return g;
+}
+function tower85(x, z) {
+  const g = new THREE.Group(), m = facadeMat('#566b78', '#2f3f4a', 4, 20, 0.08);
+  g.add(box(1.2, 8, 1.6, m, -1.1, 0, 0), box(1.2, 8, 1.6, m, 1.1, 0, 0), box(1.6, 5, 1.4, m, 0, 8, 0), box(0.8, 1.2, 0.8, m, 0, 13, 0), cyl(0.05, 0.1, 2, M.steel(), 6, 0, 14.2, 0));
+  g.position.set(x, TOP, z); return g;
+}
+{
+  const tpe = byId.TPE, s1 = findSpot(tpe, 2.2, 0.5); if (s1) scene.add(taipei101(s1.x, s1.z));
+  const khh = byId.KHH, s2 = findSpot(khh, 2.4, 0.5); if (s2) scene.add(tower85(s2.x, s2.z));
+  // 龜山島
+  const ila = byId.ILA, gx = ila.pos.x + ila.R + 9, gz = ila.pos.y + 2;
+  const turtle = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#5e8f4c'));
+  turtle.scale.set(1.3, 0.5, 0.8); turtle.position.set(gx, -0.3, gz); scene.add(turtle);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4, 6), mat('#5e8f4c')); head.position.set(gx - 4.6, 1.2, gz); scene.add(head);
+}
+
+const DECOR_GEO = {
+  trunk: [new THREE.CylinderGeometry(0.08, 0.11, 1, 5).translate(0, 0.5, 0), null],
+  crown: [new THREE.IcosahedronGeometry(0.45, 0).translate(0, 0.45, 0), null],
+  palmTrunk: [new THREE.CylinderGeometry(0.06, 0.09, 1, 5).translate(0, 0.5, 0), null],
+  palm: [new THREE.ConeGeometry(0.8, 0.35, 7).translate(0, 0.1, 0), null],
+  house: [new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), facadeMat('#ffffff', '#7e95a5', 3, 3, 0.25)],
+  tower: [new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), facadeMat('#ffffff', '#5f86a0', 4, 10, 0.18)],
+  roof: [new THREE.ConeGeometry(0.75, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), null],
+  cone: [new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), null],
+  paddy: [new THREE.BoxGeometry(1, 0.06, 1).translate(0, 0.03, 0), null],
+  hex: [new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0), null],
+};
+for (const [k, list] of Object.entries(inst)) {
+  const [geom, m] = DECOR_GEO[k];
+  const material = m || new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.8 });
+  const im = new THREE.InstancedMesh(geom, material, list.length);
+  const d = new THREE.Object3D(), col = new THREE.Color();
+  list.forEach((o, i) => {
+    d.position.set(o.x, o.y, o.z); d.scale.set(o.sx, o.sy, o.sz); d.rotation.set(0, o.ry, 0); d.updateMatrix();
+    im.setMatrixAt(i, d.matrix); im.setColorAt(i, col.set(o.color));
+  });
+  im.castShadow = k !== 'paddy'; im.receiveShadow = true;
+  scene.add(im);
+}
+
+// ═════════ 6. 離島航線與渡輪 ═════════
+for (const s of SEA_AIR) {
+  const a = byId[s.from].capital, b = byId[s.to].capital;
+  const A = new THREE.Vector3(a.x, TOP + 2, a.z), Bv = new THREE.Vector3(b.x, TOP + 2, b.z);
+  const mid = A.clone().lerp(Bv, 0.5);
+  if (s.kind === 'air') mid.y += A.distanceTo(Bv) * 0.25; else { A.y = Bv.y = mid.y = 0.4; }
+  const curve = new THREE.QuadraticBezierCurve3(A, mid, Bv);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(80)),
+    new THREE.LineDashedMaterial({ color: s.kind === 'air' ? '#ffffff' : '#1f4f99', dashSize: 2, gapSize: 1.5, transparent: true, opacity: 0.8 }));
+  line.computeLineDistances(); scene.add(line);
+  const v = new THREE.Group();
+  if (s.kind === 'air') {
+    const body = cyl(0.35, 0.35, 3.4, M.white(), 8); body.rotation.z = Math.PI / 2; body.position.y = 0; v.add(body);
+    v.add(box(0.9, 0.08, 3.6, M.white(), 0, -0.05, 0), box(0.5, 0.8, 0.08, mat('#1f4f99'), -1.5, 0, 0));
+  } else {
+    v.add(box(3.2, 0.7, 1.1, M.white()), box(1.8, 0.6, 0.9, mat('#1f4f99'), -0.3, 0.7, 0));
+  }
+  scene.add(v);
+  const speed = s.kind === 'air' ? 0.05 : 0.025, ph = rnd();
+  tickers.push(t => {
+    const k = (t * speed + ph) % 1, u = s.kind === 'air' ? k : 0.5 - 0.5 * Math.cos(k * Math.PI * 2);
+    const p = curve.getPoint(u), q = curve.getPoint(Math.min(1, u + 0.01));
+    v.position.copy(p); v.lookAt(q); v.rotateY(-Math.PI / 2);
+  });
+}
+
+// ═════════ 7. 時間軸、篩選、介面 ═════════
+const items = [...plotItems, ...routeItems.map(r => ({ ...r, county: byId[r.p.county], isRoute: true }))];
+for (const it of items) {
+  const div = document.createElement('div');
+  div.className = 'label'; div.style.setProperty('--c', CATEGORIES[it.p.cat].color);
+  div.textContent = it.p.name;
+  div.onclick = () => select(it);
+  const label = new CSS2DObject(div);
+  if (it.isRoute) { label.position.copy(it.anchor).add(new THREE.Vector3(0, 2.5, 0)); scene.add(label); }
+  else { label.position.set(0, it.model.userData.height + 1.4, 0); it.model.add(label); }
+  Object.assign(it, { div, label, grow: 0, target: 0, state: 'hidden' });
+  if (it.isRoute) it.g.traverse(o => { if (o.isMesh) o.userData.pick = it; });
+}
+
+const YEAR_MIN = 2010, YEAR_MAX = 2026;
+const state = { year: YEAR_MAX, cats: new Set(Object.keys(CATEGORIES)), status: 'all', query: '', labels: true, night: false, selected: null };
 const statusAt = (p, y) => (p.start > y ? 'hidden' : (p.end && p.end <= y ? 'done' : 'building'));
 function passes(it) {
   const s = statusAt(it.p, state.year);
   if (s === 'hidden' || !state.cats.has(it.p.cat)) return false;
   if (state.status !== 'all' && state.status !== s) return false;
-  if (state.query && !(it.p.name + it.p.city).includes(state.query)) return false;
+  if (state.query && !(it.p.name + it.county.name).includes(state.query)) return false;
   return true;
 }
-
 function refresh() {
   let done = 0, building = 0;
   for (const it of items) {
-    const s = statusAt(it.p, state.year);
+    const s = statusAt(it.p, state.year), show = passes(it);
     it.state = s;
-    const show = passes(it);
     it.target = show ? (s === 'done' ? 1 : 0.5) : 0;
-    it.model.userData.site.visible = s === 'building';
+    if (it.isRoute) {
+      it.g.visible = show;
+      it.site.visible = s === 'building';
+      it.vehicles.visible = s === 'done';
+    } else it.model.userData.site.visible = s === 'building';
     it.div.classList.toggle('building', s === 'building');
     if (show) s === 'done' ? done++ : building++;
   }
@@ -294,36 +659,40 @@ function refresh() {
   document.getElementById('stat-building').textContent = building;
   document.getElementById('year').textContent = state.year;
   renderList();
-  if (state.selected) showInfo(state.selected);
+  if (state.selected?.p) showInfo(state.selected);
 }
 
-// 側邊清單
+// 依縣市分組的清單
 const listEl = document.getElementById('list');
 function renderList() {
   listEl.innerHTML = '';
-  const sorted = items.filter(passes).sort((a, b) => (a.p.end || 9999) - (b.p.end || 9999));
-  if (!sorted.length) listEl.innerHTML = '<li class="empty">沒有符合的建設</li>';
-  for (const it of sorted) {
-    const li = document.createElement('li');
-    li.style.setProperty('--c', CATEGORIES[it.p.cat].color);
-    li.innerHTML = `<span class="dot"></span><span class="nm">${it.p.name}</span>
-      <span class="yr ${it.state}">${it.state === 'done' ? it.p.end : '施工中'}</span>`;
-    li.onclick = () => select(it);
-    if (state.selected === it) li.classList.add('active');
-    listEl.appendChild(li);
+  let any = false;
+  for (const c of counties) {
+    const its = items.filter(it => it.county === c && passes(it)).sort((a, b) => (a.p.end || 9999) - (b.p.end || 9999));
+    if (!its.length) continue;
+    any = true;
+    const h = document.createElement('li'); h.className = 'group'; h.style.setProperty('--c', c.flag);
+    h.innerHTML = `<span class="flag"></span>${c.name}<small>${its.length}</small>`;
+    h.onclick = () => selectCounty(c);
+    listEl.appendChild(h);
+    for (const it of its) {
+      const li = document.createElement('li');
+      li.style.setProperty('--c', CATEGORIES[it.p.cat].color);
+      li.innerHTML = `<span class="dot"></span><span class="nm">${it.p.name}</span>${it.p.gov === 'central' ? '<span class="gov">中央</span>' : ''}<span class="yr ${it.state}">${it.state === 'done' ? it.p.end : '施工中'}</span>`;
+      li.onclick = () => select(it);
+      if (state.selected === it) li.classList.add('active');
+      listEl.appendChild(li);
+    }
   }
+  if (!any) listEl.innerHTML = '<li class="empty">沒有符合的建設</li>';
 }
 
-// 分類按鈕
 const catEl = document.getElementById('cats');
 for (const [key, c] of Object.entries(CATEGORIES)) {
   const b = document.createElement('button');
   b.className = 'chip on'; b.style.setProperty('--c', c.color);
   b.innerHTML = `<span class="dot"></span>${c.name}<small>${PROJECTS.filter(p => p.cat === key).length}</small>`;
-  b.onclick = () => {
-    state.cats.has(key) ? state.cats.delete(key) : state.cats.add(key);
-    b.classList.toggle('on', state.cats.has(key)); refresh();
-  };
+  b.onclick = () => { state.cats.has(key) ? state.cats.delete(key) : state.cats.add(key); b.classList.toggle('on', state.cats.has(key)); refresh(); };
   catEl.appendChild(b);
 }
 document.querySelectorAll('[data-status]').forEach(b => b.onclick = () => {
@@ -333,7 +702,6 @@ document.querySelectorAll('[data-status]').forEach(b => b.onclick = () => {
 });
 document.getElementById('search').oninput = e => { state.query = e.target.value.trim(); refresh(); };
 
-// 時間軸
 const slider = document.getElementById('slider');
 slider.min = YEAR_MIN; slider.max = YEAR_MAX; slider.value = YEAR_MAX;
 const ticksEl = document.getElementById('ticks');
@@ -350,32 +718,31 @@ playBtn.onclick = () => {
     state.year++; slider.value = state.year; refresh();
   }, 900);
 };
-
-// 開關
 document.getElementById('t-labels').onchange = e => { state.labels = e.target.checked; };
 document.getElementById('t-night').onchange = e => { state.night = e.target.checked; };
 document.getElementById('t-rotate').onchange = e => { controls.autoRotate = e.target.checked; };
-controls.autoRotateSpeed = 0.4;
 document.getElementById('toggle-panel').onclick = () => document.body.classList.toggle('panel-open');
-document.getElementById('reset').onclick = () => { select(null); fly(new THREE.Vector3(0, 0, -5), new THREE.Vector3(110, 150, 150)); };
 
-// ───────── 選取 & 鏡頭移動 ─────────
-const marker = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.6, 4), new THREE.MeshBasicMaterial({ color: '#ffcf33' }));
+// 中央路網圖例
+const legendEl = document.getElementById('legend');
+const LEGEND = [['hsr', '高鐵', '#f27022'], ['tra', '台鐵', '#8f8474'], ['freeway', '國道', '#55585d'], ['road', '省道', '#5b5e62'], ['air', '航線／渡輪', '#1f4f99']];
+legendEl.innerHTML = '<b>中央路網</b>' + LEGEND.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
+
+// ── 選取 ──
+const marker = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 4), new THREE.MeshBasicMaterial({ color: '#ffcf33' }));
 marker.rotation.x = Math.PI; marker.visible = false; scene.add(marker);
-const ring = new THREE.Mesh(new THREE.RingGeometry(4.3, 4.8, 32), new THREE.MeshBasicMaterial({ color: '#ffcf33', side: THREE.DoubleSide }));
-ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
-
 const infoEl = document.getElementById('info');
 function showInfo(it) {
-  const p = it.p, c = CATEGORIES[p.cat], s = statusAt(p, YEAR_MAX);
+  const p = it.p, c = CATEGORIES[p.cat], s = statusAt(p, YEAR_MAX), gov = GOV[p.gov], ct = byId[p.county];
   infoEl.style.setProperty('--c', c.color);
   infoEl.innerHTML = `
     <button class="close" aria-label="關閉">×</button>
-    <div class="tag"><span class="dot"></span>${c.name}</div>
+    <div class="tag"><span class="dot"></span>${c.name}<span class="govtag" style="--g:${gov.color}">${gov.name}</span></div>
     <h2>${p.name}</h2>
     <div class="meta">
-      <span>📍 ${p.city}</span>
+      <button class="cty" style="--f:${ct.flag}"><span class="flag"></span>${ct.name}</button>
       <span class="badge ${s}">${s === 'done' ? '已完成' : '施工中'}</span>
+      ${p.route ? '<span class="badge net">中央路網</span>' : ''}
     </div>
     <div class="years">
       <div><small>開工</small><b>${p.start}</b></div>
@@ -384,126 +751,180 @@ function showInfo(it) {
     </div>
     <p>${p.desc}</p>`;
   infoEl.querySelector('.close').onclick = () => select(null);
+  infoEl.querySelector('.cty').onclick = () => selectCounty(ct);
   infoEl.classList.add('show');
+}
+function showNetwork(n) {
+  const r = n.r;
+  infoEl.style.setProperty('--c', '#1f4f99');
+  infoEl.innerHTML = `
+    <button class="close" aria-label="關閉">×</button>
+    <div class="tag"><span class="dot"></span>中央路網</div>
+    <h2>${r.name}</h2>
+    <p>${r.since} 年起營運，串起 ${r.counties.length} 個縣市：</p>
+    <div class="ctys">${[...new Set(r.counties)].map(id => `<button class="cty" data-id="${id}" style="--f:${byId[id].flag}"><span class="flag"></span>${byId[id].name}</button>`).join('')}</div>`;
+  infoEl.querySelector('.close').onclick = () => select(null);
+  infoEl.querySelectorAll('.cty').forEach(b => b.onclick = () => selectCounty(byId[b.dataset.id]));
+  infoEl.classList.add('show');
+}
+function selectCounty(c) {
+  state.selected = { county: c };
+  const its = items.filter(it => it.county === c);
+  const lines = NETWORK.filter(r => r.counties.includes(c.id)).map(r => r.name)
+    .concat(SEA_AIR.filter(s => s.from === c.id || s.to === c.id).map(s => s.name));
+  infoEl.style.setProperty('--c', c.flag);
+  infoEl.innerHTML = `
+    <button class="close" aria-label="關閉">×</button>
+    <div class="nation"><span class="bigflag" style="background:${c.flag}">${c.short}</span>
+      <div><h2>${c.name}</h2><small>${BIOME_NAME[c.biome]}之國 · ${its.length} 項建設</small></div></div>
+    <ul class="mini">${its.map((it, i) => `<li data-i="${i}" style="--c:${CATEGORIES[it.p.cat].color}"><span class="dot"></span>${it.p.name}<em class="${statusAt(it.p, YEAR_MAX)}">${it.p.end || '施工中'}</em></li>`).join('') || '<li class="none">還沒有收錄建設，歡迎補充</li>'}</ul>
+    ${lines.length ? `<p class="links"><b>中央串連：</b>${lines.join('、')}</p>` : ''}`;
+  infoEl.querySelector('.close').onclick = () => select(null);
+  infoEl.querySelectorAll('.mini li[data-i]').forEach(li => li.onclick = () => select(its[+li.dataset.i]));
+  infoEl.classList.add('show');
+  items.forEach(i => i.div.classList.remove('sel'));
+  countyLabels.forEach(l => l.div.classList.toggle('sel', l.c === c));
+  const t = new THREE.Vector3(c.pos.x, TOP, c.pos.y);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  fly(t, t.clone().add(dir.multiplyScalar(c.R * 3.2 + 30)).setY(Math.max(30, c.R * 2.4)));
+  document.body.classList.remove('panel-open');
+  renderList();
 }
 function select(it) {
   state.selected = it;
+  countyLabels.forEach(l => l.div.classList.remove('sel'));
   items.forEach(i => i.div.classList.toggle('sel', i === it));
-  if (!it) { infoEl.classList.remove('show'); marker.visible = ring.visible = false; renderList(); return; }
-  showInfo(it);
+  if (!it) { infoEl.classList.remove('show'); marker.visible = false; renderList(); return; }
+  if (it.kind === 'network') showNetwork(it); else showInfo(it);
   renderList();
-  const target = it.model.position.clone();
-  const offset = camera.position.clone().sub(controls.target).normalize().multiplyScalar(30);
-  offset.y = Math.max(offset.y, 14);
+  const target = it.anchor.clone();
+  const offset = camera.position.clone().sub(controls.target).normalize().multiplyScalar(it.isRoute || it.kind === 'network' ? 70 : 34);
+  offset.y = Math.max(offset.y, 16);
   fly(target, target.clone().add(offset));
   document.body.classList.remove('panel-open');
 }
 let flight = null;
-function fly(target, pos) {
-  flight = { t: 0, fromT: controls.target.clone(), toT: target, fromP: camera.position.clone(), toP: pos };
-}
+const fly = (target, pos) => { flight = { t: 0, fromT: controls.target.clone(), toT: target, fromP: camera.position.clone(), toP: pos }; };
 
-// 點擊 & 滑過
+// 初始鏡頭：看整個群島
+const bounds = new THREE.Box2();
+counties.forEach(c => { bounds.expandByPoint(c.pos.clone().addScalar(c.R)); bounds.expandByPoint(c.pos.clone().subScalar(c.R)); });
+const center = bounds.getCenter(new THREE.Vector2()), size = bounds.getSize(new THREE.Vector2());
+const HOME_T = new THREE.Vector3(center.x + size.x * 0.08, 0, center.y);
+const HOME_P = HOME_T.clone().add(new THREE.Vector3(size.x * 0.35, Math.max(size.x, size.y) * 0.75, size.y * 0.62));
+controls.target.copy(HOME_T); camera.position.copy(HOME_P);
+document.getElementById('reset').onclick = () => { select(null); fly(HOME_T.clone(), HOME_P.clone()); };
+const S = Math.max(size.x, size.y) * 0.62;
+sun.position.set(center.x + 160, 300, center.y + 120); sun.target.position.set(center.x, 0, center.y);
+Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 50, far: 900 });
+sun.shadow.camera.updateProjectionMatrix();
+
+// 點擊與滑過
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-let downAt = null, hovered = null;
+const pickables = [];
+scene.traverse(o => { if (o.isMesh && o.userData.pick) pickables.push(o); });
+let downAt = null;
 const tip = document.getElementById('tip');
 function pick(e) {
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(pickables, false).find(h => {
-    const it = h.object.userData.item.userData.item; return it && it.grow > 0.05;
-  });
-  return hit ? hit.object.userData.item.userData.item : null;
+  for (const h of ray.intersectObjects(pickables, false)) {
+    let o = h.object, vis = true;
+    while (o) { if (!o.visible) { vis = false; break; } o = o.parent; }
+    if (vis) return h.object.userData.pick;
+  }
+  return null;
 }
 renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-  const it = pick(e); if (it) select(it);
+  const it = pick(e); if (!it) return;
+  it.kind === 'county' ? selectCounty(it.c) : select(it);
 });
 renderer.domElement.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
-  hovered = pick(e);
-  renderer.domElement.style.cursor = hovered ? 'pointer' : '';
-  if (hovered && !state.labels) {
-    tip.textContent = hovered.p.name; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px';
-    tip.classList.add('show');
-  } else tip.classList.remove('show');
+  const h = pick(e);
+  renderer.domElement.style.cursor = h ? 'pointer' : '';
+  const name = h && (h.p?.name || h.r?.name || h.c?.name);
+  if (name) { tip.textContent = name; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px'; tip.classList.add('show'); }
+  else tip.classList.remove('show');
 });
-
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight);
 });
 
-// ───────── 動畫迴圈 ─────────
+// ═════════ 8. 動畫 ═════════
+const boats = [];
+for (let i = 0; i < 14; i++) {
+  const b = new THREE.Group();
+  b.add(box(2, 0.4, 0.8, M.white()), box(0.8, 0.5, 0.6, mat('#2e86ab'), -0.3, 0.4, 0));
+  b.userData = { r: size.x * 0.55 + i * 6, a: i * 0.7, s: 0.012 + (i % 3) * 0.005 };
+  scene.add(b); boats.push(b);
+}
 const clock = new THREE.Clock();
 let nightK = 0;
+const tmpV = new THREE.Vector3();
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-
-  // 海浪
   const a = seaGeo.attributes.position.array;
-  for (let i = 0; i < a.length; i += 3) {
-    const x = seaBase[i], z = seaBase[i + 2];
-    a[i + 1] = Math.sin(x * 0.05 + t * 0.8) * 0.35 + Math.cos(z * 0.07 + t * 0.6) * 0.3 - 0.4;
-  }
-  seaGeo.attributes.position.needsUpdate = true;
-  seaGeo.computeVertexNormals();
+  for (let i = 0; i < a.length; i += 3) a[i + 1] = Math.sin(seaBase[i] * 0.04 + t * 0.8) * 0.35 + Math.cos(seaBase[i + 2] * 0.05 + t * 0.6) * 0.3 - 0.5;
+  seaGeo.attributes.position.needsUpdate = true; seaGeo.computeVertexNormals();
 
-  // 建築生長
   for (const it of items) {
     it.grow += (it.target - it.grow) * Math.min(1, dt * 4);
-    const g = it.grow;
-    it.model.visible = g > 0.01;
-    it.model.userData.body.scale.set(1, Math.max(0.001, g), 1);
-    it.model.scale.setScalar(0.6 + Math.min(1, g * 2) * 0.4);
-    it.model.userData.ticks.forEach(f => f(t));
+    if (!it.isRoute) {
+      const g = it.grow;
+      it.model.visible = g > 0.01;
+      it.model.userData.body.scale.set(1, Math.max(0.001, g), 1);
+      it.model.scale.setScalar(0.6 + Math.min(1, g * 2) * 0.4);
+      if (it.model.visible) it.model.userData.ticks.forEach(f => f(t));
+    }
   }
   tickers.forEach(f => f(t, dt));
+  for (const f of flags) {
+    const p = f.flag.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = f.base[i * 3]; p.array[i * 3 + 2] = Math.sin(x * 1.6 - t * 4 + f.phase) * 0.18 * (x / 3.2); }
+    p.needsUpdate = true;
+  }
   boats.forEach(b => {
     const u = b.userData; u.a += u.s * dt * 10;
-    b.position.set(Math.cos(u.a) * u.r, -0.1 + Math.sin(t * 2 + u.r) * 0.1, Math.sin(u.a) * u.r * 1.1);
+    b.position.set(center.x + Math.cos(u.a) * u.r, -0.2 + Math.sin(t * 2 + u.r) * 0.1, center.y + Math.sin(u.a) * u.r * 1.2);
     b.rotation.y = -u.a;
   });
-
-  // 選取標記
-  if (state.selected) {
-    const p = state.selected.model.position, h = state.selected.model.userData.height;
-    marker.visible = ring.visible = true;
-    marker.position.set(p.x, p.y + h + 3 + Math.sin(t * 3) * 0.4, p.z);
+  if (state.selected?.anchor) {
+    const s = state.selected, h = s.model ? s.model.userData.height : 2;
+    marker.visible = true;
+    marker.position.copy(s.anchor).setY(s.anchor.y + h + 4 + Math.sin(t * 3) * 0.4);
     marker.rotation.y = t * 2;
-    ring.position.set(p.x, p.y + 0.05, p.z);
-  }
-
-  // 鏡頭飛行
+  } else marker.visible = false;
   if (flight) {
-    flight.t = Math.min(1, flight.t + dt * 1.2);
+    flight.t = Math.min(1, flight.t + dt * 1.1);
     const k = 1 - Math.pow(1 - flight.t, 3);
     controls.target.lerpVectors(flight.fromT, flight.toT, k);
     camera.position.lerpVectors(flight.fromP, flight.toP, k);
     if (flight.t >= 1) flight = null;
   }
-
-  // 日夜
   nightK += ((state.night ? 1 : 0) - nightK) * Math.min(1, dt * 3);
   scene.background.lerpColors(SKY_DAY, SKY_NIGHT, nightK);
   scene.fog.color.copy(scene.background);
-  sun.intensity = 2.2 * (1 - nightK) + 0.15;
+  sun.intensity = 2.3 * (1 - nightK) + 0.15;
   hemi.intensity = 1.1 * (1 - nightK) + 0.35;
-  hemi.color.set(nightK > 0.5 ? '#8fa8ff' : '#ffffff');
 
-  // 標籤：太遠時隱藏
-  const dist = camera.position.distanceTo(controls.target);
-  const showLabels = state.labels && dist < 150;
-  for (const it of items) it.label.visible = showLabels && it.grow > 0.3;
-  labelRenderer.domElement.classList.toggle('compact', dist > 90);
+  // 標籤：建設名稱只在靠近時出現，縣市名稱在遠處也看得到
+  for (const it of items) {
+    it.label.getWorldPosition(tmpV);
+    it.label.visible = state.labels && it.grow > 0.3 && camera.position.distanceTo(tmpV) < 120;
+  }
+  const far = camera.position.distanceTo(controls.target);
+  for (const l of countyLabels) l.lab.visible = state.labels;
+  labelRenderer.domElement.classList.toggle('far', far > 260);
 
   controls.update();
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
   requestAnimationFrame(animate);
 }
-
 refresh();
 animate();
 document.getElementById('loading').classList.add('done');

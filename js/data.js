@@ -249,7 +249,7 @@ const MORE = [
   { id: 'twins', name: '台北雙子星（C1／D1）', cat: 'commerce', gov: 'private', county: 'TPE', type: 'twintower', start: 2023, end: null,
     desc: '台北車站旁的雙塔開發案，有商辦、旅館和商場，施工中。時程請以官方公告為準。' },
   { id: 'nvidia', name: 'NVIDIA 台灣總部（北士科）', cat: 'tech', gov: 'private', county: 'TPE', type: 'ring', planned: true, start: 2025, end: null,
-    desc: '輝達選在北投士林科技園區設立台灣總部，是很受關注的科技建設，目前還在規劃階段。' },
+    desc: '輝達在台灣的第一個海外總部，落腳北投士林科技園區 T17、T18，2026 年 2 月與台北市簽約，預計投入 400 億元、提供上萬個工作機會。動工時程請以官方公告為準。' },
 
   // ── 新北市 ──
   { id: 'yulon', name: '新店裕隆城', cat: 'commerce', gov: 'private', county: 'NTP', type: 'mall', mall: { style: 'lifestyle', color: '#d6cbb8', sign: '裕隆城' }, start: 2017, end: 2021,
@@ -310,8 +310,8 @@ const MORE = [
     desc: '把舊的菸酒公賣局紅磚建築整修，加上新的玻璃量體，2020 年開館。' },
 
   // ── 嘉義縣 ──
-  { id: 'ap7', name: '台積電嘉義先進封裝廠（AP7）', cat: 'tech', gov: 'private', county: 'CYQ', type: 'fab', fab: { sign: 'AP7', small: true }, start: 2024, end: null,
-    desc: '嘉義科學園區的先進封裝廠，2024 年動工。' },
+  { id: 'ap7', name: '台積電嘉義先進封裝廠（AP7）', cat: 'tech', gov: 'private', county: 'CYQ', type: 'fab', fab: { sign: 'AP7', small: true }, start: 2024, end: 2026,
+    desc: '嘉義科學園區的先進封裝廠，2024 年動工，一期在 2026 年 6 月開始量產。' },
 
   // ── 臺南市 ──
   { id: 'fab18', name: '台積電南科 Fab 18（5／3 奈米）', cat: 'tech', gov: 'private', county: 'TNN', type: 'fab', fab: { sign: 'Fab 18' }, start: 2018, end: 2020,
@@ -345,8 +345,8 @@ const MORE = [
     desc: '花蓮到台東的台鐵完成電氣化，2014 年通車，太魯閣號、普悠瑪號可以開到台東。' },
 
   // ── 第三批 ──
-  { id: 'skytower', name: '臺北天空塔', cat: 'commerce', gov: 'private', county: 'TPE', type: 'skytower', start: 2017, end: 2025,
-    desc: '信義區高 280 公尺的大樓，有辦公室和飯店，是台北第二高樓。完工年份各資料不一（2023–2025），這裡依世界高層建築與都市人居學會的資料標 2025。' },
+  { id: 'skytower', name: '臺北天空塔', cat: 'commerce', gov: 'private', county: 'TPE', type: 'skytower', start: 2017, end: null,
+    desc: '信義區高 280 公尺的大樓，有辦公室和飯店，是台北第二高樓。主體結構接近完工，目標 2026 年底完工、2027 年營運；開發商曾有財務與法律爭議。' },
   { id: 'ntpcart', name: '新北市美術館', cat: 'public', gov: 'local', county: 'NTP', type: 'ntpcart', start: 2019, end: 2025,
     desc: '在鶯歌大漢溪畔，被稱為「蘆葦叢中的美術館」，是新北第一座公立美術館，2025 年 4 月 25 日正式開館。' },
   { id: 'tcicec', name: '臺中國際會展中心（第一期）', cat: 'public', gov: 'local', county: 'TXG', type: 'convention', start: 2019, end: 2026,
@@ -425,9 +425,9 @@ const EARLY = [
     desc: '在台肥南港廠舊址蓋的會展中心，2008 年 3 月開幕，第一檔展覽是自行車展；二館在 2016 年啟用。' },
   { id: 'kh_arena', name: '高雄巨蛋（漢神巨蛋）', cat: 'public', gov: 'local', county: 'KHH', type: 'arena', start: 2004, end: 2008,
     desc: '可以容納約 1 萬 5 千人的室內體育館，旁邊是漢神巨蛋購物廣場，2004 年 8 月開工、2008 年 9 月啟用。' },
-  { id: 'ntsec', name: '國立臺灣科學教育館（士林新館）', cat: 'public', gov: 'central', county: 'TPE', type: 'museum', start: 1999, end: 2003,
+  { id: 'ntsec', name: '國立臺灣科學教育館（士林新館）', cat: 'public', gov: 'central', county: 'TPE', type: 'nmth', start: 1999, end: 2003,
     desc: '從南海路搬到士林的科學教育館新館，2003 年開館。年份為概略值。' },
-  { id: 'nmtl', name: '國立臺灣文學館', cat: 'public', gov: 'central', county: 'TNN', type: 'museum', start: 1997, end: 2003,
+  { id: 'nmtl', name: '國立臺灣文學館', cat: 'public', gov: 'central', county: 'TNN', type: 'nmth', start: 1997, end: 2003,
     desc: '修復日治時期的臺南州廳作為館舍，是全國第一座國家級文學博物館，2003 年 10 月 17 日開館。' },
   { id: 'beitou_lib', name: '臺北市立圖書館北投分館', cat: 'public', gov: 'local', county: 'TPE', type: 'ptlib', start: 2004, end: 2006,
     desc: '全國第一座綠建築圖書館，木造外觀、屋頂有太陽能板和雨水回收，2006 年改建完成。' },
@@ -510,6 +510,26 @@ const EARLY = [
     desc: '停工 5 年後在 2025 年重新啟動，投入約 11 億元，預計 2028 年完工。' },
   { id: 'nthu_kh', name: '清華大學高雄校區', cat: 'public', gov: 'central', county: 'KHH', type: 'ntplib', start: 2024, end: 2026,
     desc: '清華大學在高雄設立的校區，2026 年啟用，預計 10 年培育千名高科技人才。開工年為概略值。' },
+
+  // ── 第九批 ──
+  { id: 'comic', name: '國家漫畫博物館', cat: 'public', gov: 'central', county: 'TXG', type: 'oldstreet', start: 2020, end: 2023,
+    desc: '在修復後的台中刑務所官舍群，2023 年 12 月 23 日試營運開展；北側新展館預計 2029 年完工。開工年為概略值。' },
+  { id: 'apbaseball', name: '亞太國際棒球訓練中心', cat: 'public', gov: 'local', county: 'TNN', type: 'ballpark', start: 2018, end: 2026,
+    desc: '2018 年 3 月 17 日動土，副球場等設施先啟用，成棒主球場在 2026 年 3 月通過中職一軍認證並正式啟用。' },
+  { id: 'ty_lib', name: '桃園市立圖書館總館', cat: 'public', gov: 'local', county: 'TYN', type: 'ntplib', start: 2019, end: 2022,
+    desc: '由圖書館棟和電影院棟組成，2022 年 12 月 17 日試營運開館。開工年為概略值。' },
+  { id: 'circ_ns', name: '台北捷運環狀線南北環段', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#fedb00', cab: 'circular', underground: true, start: 2022, end: null,
+    desc: '南環段從動物園到大坪林、北環段從新北產業園區到劍南路，共約 20.7 公里、18 座地下站，預計 2031 年完工。開工年為概略值。' },
+  { id: 'circ_e', name: '台北捷運環狀線東環段', cat: 'rail', gov: 'local', county: 'TPE', type: 'metro', line: '#fedb00', cab: 'circular', underground: true, start: 2026, end: null,
+    desc: '串連內湖科技園區的地下捷運，2026 年開工，預計 2032 年通車。' },
+
+  // ── 第十批 ──
+  { id: 'ap7_2', name: '台積電嘉義先進封裝（嘉科二期）', cat: 'tech', gov: 'private', county: 'CYQ', type: 'fab', fab: { sign: 'AP7-2', small: true }, start: 2026, end: null,
+    desc: '嘉義科學園區二期，2026 年 7 月 12 日動土，規劃先進封裝第三、四廠，預計 2031 年完工。' },
+  { id: 'tc_dome', name: '台中巨蛋', cat: 'public', gov: 'local', county: 'TXG', type: 'dome', start: 2024, end: null,
+    desc: '隈研吾設計、北屯十四期重劃區的室內體育館，可容納約 1 萬 5 千人，2024 年 3 月 11 日動工，預計 2030 年完工。' },
+  { id: 'fourseasons', name: '元利台北四季酒店', cat: 'commerce', gov: 'private', county: 'TPE', type: 'skytower', start: 2019, end: null,
+    desc: '台北 101 正南方的飯店大樓，主體結構完成，預計 2027 年完工。開工年為概略值。' },
 ];
 
 export const PROJECTS = [...EARLY, ...BASE, ...MORE];

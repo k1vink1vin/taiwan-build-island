@@ -1290,6 +1290,18 @@ B.hospital = (p, g) => {
   g.add(tree(-3.3, 3.2), tree(-2, 3.4));
 };
 
+// 山區海岸公路：穿山隧道、沿海路段與車流
+B.tunnel = (p, g, T) => {
+  add(g, water(8.2, 2.2, 0, 3), lawn(8, 5.8, 0, -1.1));
+  const m = new THREE.Mesh(new THREE.ConeGeometry(3.2, 4, 7), mat('#56874a')); m.position.set(-1.2, 2, -1.8); m.castShadow = true; g.add(m);
+  add(g, box(8, 0.06, 1.2, M.asphalt(), 0, 0, 1.2), box(8, 0.02, 0.05, mat('#f2c14e'), 0, 0.07, 1.2));
+  const portal = new THREE.Mesh(new THREE.CircleGeometry(0.7, 12, 0, Math.PI), M.dark()); portal.position.set(-1.2, 0.06, 0.62); g.add(portal);
+  add(g, box(1.8, 0.25, 0.3, M.concrete(), -1.2, 0.75, 0.6));
+  const cars = ['#d9413a', '#2e86ab', '#f2c14e'].map((c, i) => { const k = car(c); k.position.set(0, 0.07, 1.2 + (i % 2 ? 0.28 : -0.28)); g.add(k); return k; });
+  T.push(t => cars.forEach((c, i) => { const d = i % 2 ? 1 : -1; c.position.x = ((((t * 1.2 * d + i * 2.5) % 8) + 8) % 8) - 4; c.rotation.y = d > 0 ? 0 : Math.PI; }));
+  [[2.6, -2.4], [3.3, -1.2], [1.8, -3.2]].forEach(([x, z]) => g.add(tree(x, z, 1.2)));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));

@@ -65,6 +65,28 @@ sea.receiveShadow = true;
 scene.add(sea);
 
 // ═════════ 1. 縣市島國 ═════════
+const ZGAP = 2.6;           // 園區之間的間隔
+const CORE = 6.5;           // 島中央保留給路網通過的半徑
+// 把園區緊密排好（不重疊、避開中央），回傳最遠角落到中心的距離
+function packZones(zones) {
+  const placed = [];
+  const far = (x, z, q) => Math.max(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => Math.hypot(x + sx * q.w / 2, z + sz * q.d / 2)));
+  const nearO = (x, z, q) => Math.hypot(Math.max(Math.abs(x) - q.w / 2, 0), Math.max(Math.abs(z) - q.d / 2, 0));
+  for (const q of zones.slice().sort((a, b) => b.w * b.d - a.w * a.d)) {
+    let best = null, bestE = Infinity;
+    for (let r = 0; r < 260 && !best; r += 1.5) {
+      const steps = Math.max(8, Math.round(Math.PI * 2 * r / 1.5));
+      for (let k = 0; k < steps; k++) {
+        const a = k / steps * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (nearO(x, z, q) < CORE) continue;
+        if (!placed.every(o => Math.abs(o.lx - x) >= (o.w + q.w) / 2 + ZGAP || Math.abs(o.lz - z) >= (o.d + q.d) / 2 + ZGAP)) continue;
+        const e = far(x, z, q); if (e < bestE) { bestE = e; best = [x, z]; }
+      }
+    }
+    q.lx = best[0]; q.lz = best[1]; placed.push(q);
+  }
+  return placed.length ? Math.max(...placed.map(q => far(q.lx, q.lz, q))) : 0;
+}
 const placeOf = p => p.county;
 const plotProjects = PROJECTS.filter(p => !p.route);
 const counties = COUNTIES.map((c, i) => {
@@ -75,9 +97,9 @@ const counties = COUNTIES.map((c, i) => {
       const n = z.plots.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
       return { ...z, cols, rows, w: cols * CELL + 1.6, d: rows * CELL + 3.4 };
     });
-  const area = zones.reduce((t, z) => t + z.w * z.d, 0);
-  // 建設越多，領土越大
-  let R = 7 + 0.82 * Math.sqrt(area) + (c.central ? 0 : 0.3 * plots.length);
+  // 島的大小由排好的園區決定：建設越多、園區越大，領土就越大
+  const E = packZones(zones);
+  let R = zones.length ? (E + 4) / 0.84 : 9;
   if (c.biome === 'mountain') R += 6;
   if (c.outlying) R = Math.max(8.5, R - 2);
   const pos = geo(c.lon, c.lat);
@@ -510,17 +532,20 @@ for (const c of counties) {
   const near = routeSamples.filter(s => Math.abs(s.x - c.pos.x) < c.R * 1.25 + 4 && Math.abs(s.z - c.pos.y) < c.R * 1.25 + 4);
   c.near = near;
   const zs = c.zones;
-  zs.forEach((z, i) => { const a = i * 2.3 + c.phase, r = 3 + Math.sqrt(i) * c.R * 0.32; z.x = c.pos.x + Math.cos(a) * r; z.z = c.pos.y + Math.sin(a) * r; });
+  zs.forEach(z => { z.x = c.pos.x + z.lx; z.z = c.pos.y + z.lz; });
   const fits = z => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([sx, sz]) => inIsland(c, z.x + sx * z.w / 2, z.z + sz * z.d / 2, 0.8));
-  for (let it = 0; it < 800; it++) {
+  const separate = (k = 0.5) => {
     for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
       const a = zs[i], b = zs[j], dx = b.x - a.x, dz = b.z - a.z;
-      const ox = (a.w + b.w) / 2 + 2.2 - Math.abs(dx), oz = (a.d + b.d) / 2 + 2.2 - Math.abs(dz);
+      const ox = (a.w + b.w) / 2 + ZGAP - Math.abs(dx), oz = (a.d + b.d) / 2 + ZGAP - Math.abs(dz);
       if (ox > 0 && oz > 0) {
-        if (ox < oz) { const sg = Math.sign(dx) || 1; a.x -= sg * ox * 0.25; b.x += sg * ox * 0.25; }
-        else { const sg = Math.sign(dz) || 1; a.z -= sg * oz * 0.25; b.z += sg * oz * 0.25; }
+        if (ox < oz) { const sg = Math.sign(dx) || 1; a.x -= sg * ox * k; b.x += sg * ox * k; }
+        else { const sg = Math.sign(dz) || 1; a.z -= sg * oz * k; b.z += sg * oz * k; }
       }
     }
+  };
+  for (let it = 0; it < 900; it++) {
+    separate(0.5);
     for (const z of zs) {
       for (const sp of near) {
         const ex = Math.max(Math.abs(sp.x - z.x) - z.w / 2, 0), ez = Math.max(Math.abs(sp.z - z.z) - z.d / 2, 0);
@@ -533,6 +558,7 @@ for (const c of counties) {
       if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.05; z.z += (c.pos.y - z.z) * 0.05; }
     }
   }
+  for (let it = 0; it < 200; it++) separate(0.5);   // 最後確保園區之間完全不重疊
   c.nodes = [];
   for (const z of zs) {
     buildZone(c, z);

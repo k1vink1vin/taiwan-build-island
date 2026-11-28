@@ -64,6 +64,17 @@
     </div>
   </footer>
 
+  <div id="dpad" class="card" aria-label="移動地圖">
+    <button data-pan="0,1" class="up" aria-label="往上">▲</button>
+    <button data-pan="-1,0" class="left" aria-label="往左">◀</button>
+    <button class="home" aria-label="回到全島">⌂</button>
+    <button data-pan="1,0" class="right" aria-label="往右">▶</button>
+    <button data-pan="0,-1" class="down" aria-label="往下">▼</button>
+    <button data-zoom="0.75" class="zin" aria-label="放大">＋</button>
+    <button data-zoom="1.33" class="zout" aria-label="縮小">－</button>
+  </div>
+  <div id="hint">拖曳移動・右鍵（雙指）旋轉・滾輪縮放・方向鍵／WASD 也能移動</div>
+
   <div id="tip"></div>
 
   <script type="module" src="js/main.js"></script>

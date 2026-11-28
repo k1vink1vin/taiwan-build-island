@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { MapControls } from 'three/addons/controls/MapControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { PROJECTS, CATEGORIES, COUNTIES, NETWORK, SEA_AIR, GOV } from './data.js';
 import { buildModel, mat, box, cyl, train, facadeMat, M, cabCar, plainCar } from './models.js';
@@ -39,8 +39,11 @@ const SKY_DAY = new THREE.Color('#bfe3f2'), SKY_NIGHT = new THREE.Color('#0d1b2a
 scene.background = SKY_DAY.clone();
 scene.fog = new THREE.Fog(SKY_DAY.clone(), 500, 1100);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.5, 3000);
-const controls = new OrbitControls(camera, renderer.domElement);
+// 地圖式操作：左鍵／單指拖曳＝平移，右鍵／雙指＝旋轉，滾輪／捏合＝縮放
+const controls = new MapControls(camera, renderer.domElement);
 controls.enableDamping = true;
+controls.screenSpacePanning = false;
+controls.zoomToCursor = true;
 controls.maxPolarAngle = Math.PI * 0.44;
 controls.minDistance = 12; controls.maxDistance = 750;
 controls.autoRotateSpeed = 0.3;
@@ -896,6 +899,49 @@ const center = bounds.getCenter(new THREE.Vector2()), size = bounds.getSize(new 
 const HOME_T = new THREE.Vector3(center.x + size.x * 0.1, 0, center.y + size.y * 0.13);
 const HOME_P = HOME_T.clone().add(new THREE.Vector3(0, size.y * 1.05, size.y * 0.62));
 controls.target.copy(HOME_T); camera.position.copy(HOME_P);
+
+// ── 平移：鍵盤方向鍵／WASD、畫面上的方向鍵 ──
+const panDir = new THREE.Vector2();            // x: 右, y: 前
+const held = new Set();
+function panBy(dx, dz) {
+  // 依鏡頭方向，在地面上往前後左右移動；距離越遠移動越快
+  const fwd = controls.target.clone().sub(camera.position).setY(0).normalize();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
+  const step = camera.position.distanceTo(controls.target);
+  const move = right.multiplyScalar(dx * step).add(fwd.multiplyScalar(dz * step));
+  controls.target.add(move); camera.position.add(move);
+  flight = null;
+}
+function clampTarget() {
+  const pad = 40;
+  const tx = THREE.MathUtils.clamp(controls.target.x, bounds.min.x - pad, bounds.max.x + pad);
+  const tz = THREE.MathUtils.clamp(controls.target.z, bounds.min.y - pad, bounds.max.y + pad);
+  const d = new THREE.Vector3(tx - controls.target.x, 0, tz - controls.target.z);
+  if (d.lengthSq()) { controls.target.add(d); camera.position.add(d); }
+}
+const KEYMAP = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input, textarea')) return;
+  if (KEYMAP[e.code]) { held.add(e.code); e.preventDefault(); }
+  if (e.key === '+' || e.key === '=') zoomBy(0.8);
+  if (e.key === '-') zoomBy(1.25);
+});
+addEventListener('keyup', e => held.delete(e.code));
+addEventListener('blur', () => held.clear());
+function zoomBy(f) {
+  const off = camera.position.clone().sub(controls.target);
+  const L = THREE.MathUtils.clamp(off.length() * f, controls.minDistance, controls.maxDistance);
+  camera.position.copy(controls.target).add(off.setLength(L)); flight = null;
+}
+document.querySelectorAll('#dpad [data-pan]').forEach(b => {
+  const [x, y] = b.dataset.pan.split(',').map(Number);
+  const start = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); panDir.set(x, y); };
+  const stop = () => panDir.set(0, 0);
+  b.addEventListener('pointerdown', start);
+  b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('pointerleave', stop);
+});
+document.querySelectorAll('#dpad [data-zoom]').forEach(b => b.onclick = () => zoomBy(+b.dataset.zoom));
+document.querySelector('#dpad .home').onclick = () => document.getElementById('reset').click();
 document.getElementById('reset').onclick = () => { select(null); fly(HOME_T.clone(), HOME_P.clone()); };
 const S = Math.max(size.x, size.y) * 0.62;
 sun.position.set(center.x + 160, 300, center.y + 120); sun.target.position.set(center.x, 0, center.y);
@@ -1004,6 +1050,12 @@ function animate() {
   for (const l of zoneLabels) { l.lab.getWorldPosition(tmpV); l.lab.visible = state.labels && camera.position.distanceTo(tmpV) < 190; }
   labelRenderer.domElement.classList.toggle('far', far > 260);
 
+  {
+    let kx = panDir.x, kz = panDir.y;
+    for (const k of held) { kx += KEYMAP[k][0]; kz += KEYMAP[k][1]; }
+    if (kx || kz) panBy(kx * dt * 0.9, kz * dt * 0.9);
+  }
+  clampTarget();
   controls.update();
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);

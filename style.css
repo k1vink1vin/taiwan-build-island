@@ -220,3 +220,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--ink); color: #fff; text-decoration: none;
 }
 .suggest:hover { background: #33424e; }
+
+/* ── 方向鍵 ── */
+#dpad {
+  right: 16px; bottom: 16px; z-index: 6; padding: 8px;
+  display: grid; grid-template-columns: repeat(3, 36px) 8px 36px; grid-template-rows: repeat(3, 36px); gap: 4px;
+}
+#dpad button {
+  border: 1px solid var(--line); background: #fff; border-radius: 9px; font-size: 14px; color: var(--ink);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#dpad button:hover { background: #eef3f6; }
+#dpad button:active { background: #dfe8ee; }
+#dpad .up { grid-area: 1 / 2; } #dpad .left { grid-area: 2 / 1; } #dpad .home { grid-area: 2 / 2; font-size: 16px; }
+#dpad .right { grid-area: 2 / 3; } #dpad .down { grid-area: 3 / 2; }
+#dpad .zin { grid-area: 1 / 5; font-size: 18px; } #dpad .zout { grid-area: 2 / 5; font-size: 18px; }
+#hint {
+  position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 4;
+  font-size: 12px; color: #fff; background: rgba(31, 42, 51, 0.55); padding: 4px 12px; border-radius: 99px;
+  pointer-events: none; white-space: nowrap; animation: hintfade 1s 8s forwards;
+}
+@keyframes hintfade { to { opacity: 0; } }
+@media (max-width: 760px) {
+  #dpad { bottom: 96px; right: 12px; grid-template-columns: repeat(3, 32px) 6px 32px; grid-template-rows: repeat(3, 32px); }
+  .panel-open #dpad { display: none; }
+  #hint { bottom: 84px; font-size: 11px; white-space: normal; text-align: center; width: calc(100vw - 48px); }
+}
+@media (min-width: 761px) {
+  #panel { max-height: calc(100vh - 190px); }
+  #timeline { width: min(720px, calc(100vw - 480px)); }
+}

@@ -1577,12 +1577,12 @@ B.nuclear = (p, g) => {
 // 臺北文創大樓：伊東豊雄設計，外牆是斜向格柵
 B.horizon = (p, g) => {
   add(g, plaza(8, 8));
-  add(g, box(5.4, 6, 3.4, M.darkGlass(), 0, 0, -0.8));
-  for (let k = -6; k <= 6; k++) {
-    const a = box(0.1, 8.6, 0.06, M.white(), k * 0.55, 0, 0.92); a.rotation.z = 0.6; a.position.y = 3; g.add(a);
-    const b = box(0.1, 8.6, 0.06, M.white(), k * 0.55, 0, 0.94); b.rotation.z = -0.6; b.position.y = 3; g.add(b);
-  }
-  add(g, box(5.6, 0.2, 3.6, M.white(), 0, 6, -0.8), box(5.8, 1.4, 3.8, mat('#d9d4ca'), 0, 0, -0.8));
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#2f3f4a'; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#f4f4f2'; x.lineWidth = 9;
+  for (let k = -256; k < 512; k += 48) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 256, 256); x.stroke(); x.beginPath(); x.moveTo(k, 256); x.lineTo(k + 256, 0); x.stroke(); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2);
+  add(g, box(5.8, 1.4, 3.8, mat('#d9d4ca'), 0, 0, -0.8), box(5.4, 5, 3.4, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }), 0, 1.4, -0.8));
+  add(g, box(5.6, 0.2, 3.6, M.white(), 0, 6.4, -0.8));
 };
 // 新竹縣美術館：取自三合院的ㄇ字型量體與斜屋頂
 B.sanheyuan = (p, g) => {
@@ -1622,9 +1622,11 @@ B.nangangexpo = (p, g) => {
   add(g, plaza(8, 8));
   [[-2, -1.2, 3.6, 4.6], [2.1, -0.8, 3.4, 4]].forEach(([x, z, w, d]) => {
     add(g, box(w, 2, d, mat('#e2e6e9'), x, 0, z), box(w - 0.2, 1.4, 0.06, M.glass(), x, 0.2, z + d / 2 + 0.01));
-    const rg = new THREE.CylinderGeometry(4, 4, d + 0.2, 24, 1, true, Math.PI / 2 - 0.45, 0.9); rg.rotateZ(Math.PI / 2); rg.rotateY(Math.PI / 2);
+    const rg = new THREE.PlaneGeometry(w + 0.4, d + 0.4, 16, 4); const rp = rg.attributes.position;
+    for (let i = 0; i < rp.count; i++) rp.setZ(i, 2 + 0.5 * Math.cos(rp.getX(i) / (w + 0.4) * Math.PI));
+    rg.computeVertexNormals();
     const roof = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: '#c9d3da', side: THREE.DoubleSide, metalness: 0.4 }));
-    roof.scale.set(w / 3.6 * 0.5, 0.5, 1); roof.position.set(x, 0.2, z); g.add(roof);
+    roof.rotation.x = -Math.PI / 2; roof.position.set(x, 0, z); roof.castShadow = true; g.add(roof);
   });
   add(g, box(1.2, 0.3, 1, M.white(), 0, 1.6, -1));
 };

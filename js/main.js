@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { PROJECTS, CATEGORIES, COUNTIES, NETWORK, SEA_AIR, GOV } from './data.js?v=202611290047';
-import { buildModel, mat, box, cyl, train, facadeMat, M, cabCar, plainCar } from './models.js?v=202611290047';
+import { PROJECTS, CATEGORIES, COUNTIES, NETWORK, SEA_AIR, GOV } from './data.js?v=202611290048';
+import { buildModel, mat, box, cyl, train, facadeMat, M, cabCar, plainCar } from './models.js?v=202611290048';
 
 // ───────── 基本常數 ─────────
 const K = 160, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
@@ -1055,6 +1055,8 @@ controls.maxDistance = Math.max(750, homeDist * 1.4);
 camera.far = Math.max(3000, homeDist * 4); camera.updateProjectionMatrix();
 scene.fog.near = homeDist * 0.9; scene.fog.far = homeDist * 2.4;
 controls.target.copy(HOME_T); camera.position.copy(HOME_P);
+// 除錯用：在瀏覽器主控台可以調整鏡頭（window.__view(角度)）
+window.__view = (az = 0.6, el = 0.5, dist = 26) => { const t = controls.target; camera.position.set(t.x + Math.sin(az) * Math.cos(el) * dist, t.y + Math.sin(el) * dist, t.z + Math.cos(az) * Math.cos(el) * dist); flight = null; };
 
 // ── 平移：鍵盤方向鍵／WASD、畫面上的方向鍵 ──
 const panDir = new THREE.Vector2();            // x: 右, y: 前

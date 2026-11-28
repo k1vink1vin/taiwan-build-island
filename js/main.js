@@ -101,7 +101,7 @@ const counties = COUNTIES.map((c, i) => {
   const E = packZones(zones);
   // 經過的路網越多，需要越多空間讓路線通過
   const nLines = NETWORK.filter(r => r.counties.includes(c.id)).length + PROJECTS.filter(p => p.route?.counties?.includes(c.id)).length;
-  let R = zones.length ? (E + 4 + 2.2 * nLines) / 0.84 : 9;
+  let R = zones.length ? (E + 4 + 3.2 * nLines) / 0.84 : 9;
   if (c.biome === 'mountain') R += 6;
   if (c.outlying) R = Math.max(8.5, R - 2);
   const pos = geo(c.lon, c.lat);

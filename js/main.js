@@ -810,8 +810,8 @@ const fly = (target, pos) => { flight = { t: 0, fromT: controls.target.clone(), 
 const bounds = new THREE.Box2();
 counties.forEach(c => { bounds.expandByPoint(c.pos.clone().addScalar(c.R)); bounds.expandByPoint(c.pos.clone().subScalar(c.R)); });
 const center = bounds.getCenter(new THREE.Vector2()), size = bounds.getSize(new THREE.Vector2());
-const HOME_T = new THREE.Vector3(center.x + size.x * 0.12, 0, center.y + size.y * 0.04);
-const HOME_P = HOME_T.clone().add(new THREE.Vector3(0, size.y * 0.78, size.y * 0.5));
+const HOME_T = new THREE.Vector3(center.x + size.x * 0.12, 0, center.y + size.y * 0.06);
+const HOME_P = HOME_T.clone().add(new THREE.Vector3(0, size.y * 0.95, size.y * 0.6));
 controls.target.copy(HOME_T); camera.position.copy(HOME_P);
 document.getElementById('reset').onclick = () => { select(null); fly(HOME_T.clone(), HOME_P.clone()); };
 const S = Math.max(size.x, size.y) * 0.62;
@@ -928,3 +928,4 @@ function animate() {
 refresh();
 animate();
 document.getElementById('loading').classList.add('done');
+window.__initMs = performance.now();

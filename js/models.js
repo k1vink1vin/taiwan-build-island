@@ -341,7 +341,7 @@ B.airport = (p, g, T) => {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, 1.9 + Math.sin(x * 1.1) * 0.35 - y * y * 0.05); }
   geo.computeVertexNormals();
-  const roof = new THREE.Mesh(geo, mat('#f2f1ec', { side: THREE.DoubleSide })); roof.rotation.x = -Math.PI / 2; roof.position.z = -1.8; roof.castShadow = true; g.add(roof);
+  const roof = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f2f1ec', side: THREE.DoubleSide })); roof.rotation.x = -Math.PI / 2; roof.position.z = -1.8; roof.castShadow = true; g.add(roof);
   // 空橋
   [-2, 2].forEach(x => add(g, box(0.3, 0.3, 1.2, M.white(), x, 0.8, 0.2)));
   // 停靠的飛機和滑行的飛機
@@ -436,7 +436,7 @@ B.opera = (p, g) => {
   add(g, plaza(8, 8));
   const W = 5.6, H = 3.6, D = 4.4;
   add(g, box(W, H, D, mat('#f4f2ee'), 0, 0, 0));
-  const hole = mat('#26323a', { roughness: 0.2, metalness: 0.4 });
+  const hole = mat('#4a6878', { roughness: 0.1, metalness: 0.5 });
   const lip = mat('#ffffff');
   // 每一面都挖出大小不同的曲線洞口
   const holes = [[-1.8, 1.1, 0.75], [-0.3, 2.1, 0.95], [1.5, 1.0, 0.85], [0.6, 0.6, 0.55], [2.2, 2.6, 0.5], [-1.4, 2.8, 0.45]];
@@ -444,7 +444,7 @@ B.opera = (p, g) => {
     if (Math.abs(x) + r > w / 2) return;
     const shape = new THREE.Shape(); shape.absellipse(0, 0, r, r * 1.15, 0, Math.PI * 2);
     const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 16), hole);
-    const l = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.07, 6, 20), lip); l.scale.y = 1.15;
+    const l = new THREE.Mesh(new THREE.TorusGeometry(r * 1.04, 0.13, 8, 24), lip); l.scale.y = 1.15;
     const grp = new THREE.Group(); grp.add(m, l);
     grp.position.set(x, Math.min(y, H - r * 1.2), 0.01); grp.rotation.z = i * 0.3;
     const wrap = new THREE.Group(); wrap.add(grp); wrap.rotation.y = rot; wrap.position.copy(off); g.add(wrap);
@@ -655,20 +655,20 @@ B.weiwuying = (p, g) => {
   add(g, lawn(8, 8));
   [[-1.6, -0.9, 2, 1.4, 1.6], [1.6, -0.9, 2, 1.4, 1.6], [-1.6, 1.1, 1.8, 1.2, 1.4], [1.6, 1.1, 1.8, 1.2, 1.4]].forEach(([x, z, w, h, d]) =>
     add(g, box(w, h, d, M.darkGlass(), x, 0, z)));
-  const geo = new THREE.PlaneGeometry(7.6, 6.2, 40, 32);
+  const geo = new THREE.PlaneGeometry(7.8, 6.4, 60, 48);
   const pos = geo.attributes.position;
+  // 平滑起伏的大屋頂：邊緣大多是挑高的入口，只有幾個點像榕樹氣根一樣落地
+  const legs = [[-3.6, -2.9, 1.6], [3.7, 2.9, 1.5], [3.6, -3, 1.2], [-1.2, 3.1, 1.1], [0.8, -0.2, 0.9]];
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i);
-    const ex = Math.min(1, (3.8 - Math.abs(x)) / 1.1), ey = Math.min(1, (3.1 - Math.abs(y)) / 1.0);
-    const edge = Math.max(0, Math.min(ex, ey));
-    let h = 2.1 + Math.sin(x * 1.2) * 0.35 + Math.cos(y * 1.4 + x * 0.5) * 0.25;
-    // 四個角落與中間的「榕樹氣根」落地
-    const legs = [[-3.4, -2.6], [3.4, 2.6], [0, 0.1], [-3.2, 2.7], [3.3, -2.6]];
-    for (const [lx, ly] of legs) h *= Math.min(1, 0.25 + Math.hypot(x - lx, y - ly) / 1.4);
-    pos.setZ(i, h * (0.15 + 0.85 * Math.sqrt(edge)));
+    let h = 2.3 + Math.sin(x * 0.9 + 0.4) * 0.3 + Math.cos(y * 1.1 - x * 0.35) * 0.22;
+    const ex = Math.max(0, Math.abs(x) - 3.1), ey = Math.max(0, Math.abs(y) - 2.5);
+    h -= (ex * ex + ey * ey) * 0.9;                 // 邊緣往下捲
+    for (const [lx, ly, r] of legs) { const d = Math.hypot(x - lx, y - ly) / r; if (d < 1) h *= 0.05 + 0.95 * d * d * (3 - 2 * d); }
+    pos.setZ(i, Math.max(0.02, h));
   }
   geo.computeVertexNormals();
-  const roof = new THREE.Mesh(geo, mat('#dcdcd6', { side: THREE.DoubleSide, metalness: 0.35, roughness: 0.45 }));
+  const roof = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#e1e1dc', side: THREE.DoubleSide, metalness: 0.45, roughness: 0.35 }));
   roof.rotation.x = -Math.PI / 2; roof.castShadow = true; roof.receiveShadow = true; g.add(roof);
 };
 
@@ -698,7 +698,7 @@ B.exhibit = (p, g) => {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, 1.9 + Math.sin(x * 1.5) * 0.35 + (y < -1.5 ? (y + 1.5) * 0.4 : 0)); }
   geo.computeVertexNormals();
-  const roof = new THREE.Mesh(geo, mat('#f2f2ee', { side: THREE.DoubleSide })); roof.rotation.x = -Math.PI / 2; roof.position.z = -0.6; roof.castShadow = true; g.add(roof);
+  const roof = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f2f2ee', side: THREE.DoubleSide, roughness: 0.5 })); roof.rotation.x = -Math.PI / 2; roof.position.z = -0.6; roof.castShadow = true; g.add(roof);
 };
 
 // 高雄市立圖書館總館：懸吊的樹屋

@@ -8,7 +8,7 @@ import { buildModel, mat, box, cyl, train, facadeMat, M, cabCar, plainCar } from
 const K = 140, LON0 = 120.95, LAT0 = 23.7, COSL = Math.cos(LAT0 * Math.PI / 180);
 const geo = (lon, lat) => new THREE.Vector2((lon - LON0) * K * COSL, -(lat - LAT0) * K);
 const TOP = 1.2;          // 島的地面高度
-const PLOT = 9.8;         // 建地中心的最小間距
+const CELL = 9.4;         // 園區裡每塊建地的格子大小
 const GAP = 6;            // 島與島之間的海峽寬度
 const tickers = [];
 const T0 = performance.now();
@@ -65,11 +65,18 @@ scene.add(sea);
 const plotProjects = PROJECTS.filter(p => !p.route);
 const counties = COUNTIES.map((c, i) => {
   const plots = plotProjects.filter(p => p.county === c.id);
-  let R = 10 + 5.4 * Math.sqrt(plots.length);
+  // 同類建設集中成一個園區：每個園區是方格排列的建地
+  const zones = Object.keys(CATEGORIES).map(cat => ({ cat, plots: plots.filter(p => p.cat === cat).sort((a, b) => a.start - b.start) }))
+    .filter(z => z.plots.length).map(z => {
+      const n = z.plots.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+      return { ...z, cols, rows, w: cols * CELL + 1.6, d: rows * CELL + 3.4 };
+    });
+  const area = zones.reduce((t, z) => t + z.w * z.d, 0);
+  let R = 9 + 0.98 * Math.sqrt(area);
   if (c.biome === 'mountain') R += 6;
   if (c.outlying) R = Math.max(8.5, R - 2);
   const pos = geo(c.lon, c.lat);
-  return { ...c, plots, R, pos, anchor: pos.clone(), phase: i * 1.7 + 0.3 };
+  return { ...c, plots, zones, R, pos, anchor: pos.clone(), phase: i * 1.7 + 0.3 };
 });
 const byId = Object.fromEntries(counties.map(c => [c.id, c]));
 const radiusAt = (c, a) => c.R * (1 + 0.07 * Math.sin(3 * a + c.phase) + 0.05 * Math.sin(5 * a + c.phase * 2.3) + 0.03 * Math.sin(7 * a + c.phase * 0.7));
@@ -387,42 +394,84 @@ for (const p of PROJECTS.filter(p => p.route)) {
 }
 network.add(pillarsMesh(pillarList, M.concrete()));
 
-// ═════════ 4. 縣市裡的建地 ═════════
+// ═════════ 4. 縣市裡的園區與建地 ═════════
 const plotItems = [];
+const zoneLabels = [];
+function zoneSign(text, color) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+  const g = cv.getContext('2d');
+  g.fillStyle = color; g.fillRect(0, 0, 512, 96);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let size = 54; g.font = `900 ${size}px "Noto Sans TC", sans-serif`;
+  while (g.measureText(text).width > 480) { size -= 3; g.font = `900 ${size}px "Noto Sans TC", sans-serif`; }
+  g.fillText(text, 256, 50);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 });
+}
+function buildZone(c, z) {
+  const cat = CATEGORIES[z.cat], col = new THREE.Color(cat.color);
+  const g = new THREE.Group(); g.position.set(z.x, TOP, z.z);
+  // 地面、圍籬、大門
+  g.add(box(z.w, 0.08, z.d, mat('#' + col.clone().lerp(new THREE.Color('#ffffff'), 0.7).getHexString()), 0, 0, 0));
+  const fm = mat(cat.color), hw = z.w / 2, hd = z.d / 2;
+  g.add(box(z.w, 0.35, 0.18, fm, 0, 0.08, -hd), box(0.18, 0.35, z.d, fm, -hw, 0.08, 0), box(0.18, 0.35, z.d, fm, hw, 0.08, 0));
+  const gap = 3.4;
+  g.add(box(hw - gap / 2, 0.35, 0.18, fm, -(hw + gap / 2) / 2, 0.08, hd), box(hw - gap / 2, 0.35, 0.18, fm, (hw + gap / 2) / 2, 0.08, hd));
+  g.add(box(0.35, 2.8, 0.35, fm, -gap / 2 - 0.2, 0, hd), box(0.35, 2.8, 0.35, fm, gap / 2 + 0.2, 0, hd));
+  const signM = zoneSign(`${c.short}・${cat.zone}`, cat.color);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(gap + 1.6, 0.75, 0.2), [fm, fm, fm, fm, signM, signM]);
+  sign.position.set(0, 2.9, hd); sign.castShadow = true; g.add(sign);
+  scene.add(g);
+  const div = document.createElement('div');
+  div.className = 'zone-label'; div.style.setProperty('--c', cat.color);
+  div.textContent = cat.zone;
+  const lab = new CSS2DObject(div); lab.position.set(0, 3.8, hd); g.add(lab);
+  zoneLabels.push({ lab, z });
+}
 for (const c of counties) {
   const near = routeSamples.filter(s => Math.abs(s.x - c.pos.x) < c.R * 1.25 + 4 && Math.abs(s.z - c.pos.y) < c.R * 1.25 + 4);
   c.near = near;
-  const nodes = c.plots.map((p, i) => {
-    const a = i * 2.4 + c.phase, r = 3 + Math.sqrt(i) * 5;
-    return { p, x: c.pos.x + Math.cos(a) * r, z: c.pos.y + Math.sin(a) * r };
-  });
-  for (let it = 0; it < 500; it++) {
-    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
-      const a = nodes[i], b = nodes[j];
-      let dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
-      if (L < 1e-3) { dx = 1; dz = 0; L = 1; }
-      if (L < PLOT) { const k = (PLOT - L) / L * 0.5; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
-    }
-    for (const n of nodes) {
-      for (const s of near) {
-        const dx = n.x - s.x, dz = n.z - s.z, L = Math.hypot(dx, dz), need = 5.6 + s.w / 2;
-        if (L < need && L > 1e-3) { n.x += dx / L * (need - L) * 0.3; n.z += dz / L * (need - L) * 0.3; }
+  const zs = c.zones;
+  zs.forEach((z, i) => { const a = i * 2.3 + c.phase, r = 3 + Math.sqrt(i) * c.R * 0.32; z.x = c.pos.x + Math.cos(a) * r; z.z = c.pos.y + Math.sin(a) * r; });
+  const fits = z => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([sx, sz]) => inIsland(c, z.x + sx * z.w / 2, z.z + sz * z.d / 2, 0.8));
+  for (let it = 0; it < 800; it++) {
+    for (let i = 0; i < zs.length; i++) for (let j = i + 1; j < zs.length; j++) {
+      const a = zs[i], b = zs[j], dx = b.x - a.x, dz = b.z - a.z;
+      const ox = (a.w + b.w) / 2 + 2.2 - Math.abs(dx), oz = (a.d + b.d) / 2 + 2.2 - Math.abs(dz);
+      if (ox > 0 && oz > 0) {
+        if (ox < oz) { const sg = Math.sign(dx) || 1; a.x -= sg * ox * 0.25; b.x += sg * ox * 0.25; }
+        else { const sg = Math.sign(dz) || 1; a.z -= sg * oz * 0.25; b.z += sg * oz * 0.25; }
       }
-      const ok = [[-4.3, -4.3], [4.3, -4.3], [-4.3, 4.3], [4.3, 4.3]].every(([dx, dz]) => inIsland(c, n.x + dx, n.z + dz, 0.6));
-      if (!ok) { n.x += (c.pos.x - n.x) * 0.06; n.z += (c.pos.y - n.z) * 0.06; }
+    }
+    for (const z of zs) {
+      for (const sp of near) {
+        const ex = Math.max(Math.abs(sp.x - z.x) - z.w / 2, 0), ez = Math.max(Math.abs(sp.z - z.z) - z.d / 2, 0);
+        const dist = Math.hypot(ex, ez), need = sp.w / 2 + 1.6;
+        if (dist < need) {
+          const vx = z.x - sp.x, vz = z.z - sp.z, L = Math.hypot(vx, vz) || 1;
+          z.x += vx / L * (need - dist) * 0.2; z.z += vz / L * (need - dist) * 0.2;
+        }
+      }
+      if (!fits(z)) { z.x += (c.pos.x - z.x) * 0.05; z.z += (c.pos.y - z.z) * 0.05; }
     }
   }
-  c.nodes = nodes;
-  for (const n of nodes) {
-    const model = buildModel(n.p, CATEGORIES[n.p.cat].color);
-    model.position.set(n.x, TOP + 0.25, n.z);
-    model.rotation.y = Math.round(Math.atan2(-(n.z - c.pos.y), n.x - c.pos.x) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 2;
-    scene.add(model);
-    const item = { p: n.p, model, g: model, anchor: model.position.clone(), county: c };
-    model.traverse(o => { if (o.isMesh) o.userData.pick = item; });
-    plotItems.push(item);
+  c.nodes = [];
+  for (const z of zs) {
+    buildZone(c, z);
+    z.plots.forEach((p, k) => {
+      const col = k % z.cols, row = Math.floor(k / z.cols);
+      const x = z.x - z.w / 2 + 0.8 + CELL / 2 + col * CELL, zz = z.z - z.d / 2 + 0.8 + CELL / 2 + row * CELL;
+      const model = buildModel(p, CATEGORIES[p.cat].color);
+      model.position.set(x, TOP + 0.3, zz);
+      scene.add(model);
+      const item = { p, model, g: model, anchor: model.position.clone(), county: c, zone: z };
+      model.traverse(o => { if (o.isMesh) o.userData.pick = item; });
+      plotItems.push(item);
+      c.nodes.push({ p, x, z: zz });
+    });
   }
 }
+const inZone = (c, x, z, r) => c.zones.some(q => Math.abs(x - q.x) < q.w / 2 + r && Math.abs(z - q.z) < q.d / 2 + r);
 
 // ═════════ 5. 國旗、縣市府、地貌 ═════════
 function findSpot(c, clear, prefer = 0) {
@@ -431,7 +480,7 @@ function findSpot(c, clear, prefer = 0) {
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * c.R;
     const x = c.pos.x + Math.cos(a) * r, z = c.pos.y + Math.sin(a) * r;
     if (!inIsland(c, x, z, clear + 0.5)) continue;
-    if (c.nodes.some(n => Math.hypot(n.x - x, n.z - z) < 5.6 + clear)) continue;
+    if (inZone(c, x, z, clear + 0.6)) continue;
     if (c.near.some(s => Math.hypot(s.x - x, s.z - z) < s.w / 2 + clear + 0.6)) continue;
     if ((c.taken || []).some(q => Math.hypot(q.x - x, q.z - z) < q.r + clear)) continue;
     const score = Math.abs(r - prefer * c.R);
@@ -482,7 +531,7 @@ const inst = {};
 const push = (k, x, y, z, sx, sy, sz, color, ry = 0) => (inst[k] ||= []).push({ x, y, z, sx, sy, sz, color, ry });
 function decorFree(c, x, z, r = 0.8) {
   if (!inIsland(c, x, z, r + 0.8)) return false;
-  if (c.nodes.some(n => Math.abs(n.x - x) < 4.6 + r && Math.abs(n.z - z) < 4.6 + r)) return false;
+  if (inZone(c, x, z, r + 0.3)) return false;
   if (c.near.some(s => Math.hypot(s.x - x, s.z - z) < s.w / 2 + r + 0.7)) return false;
   if ((c.taken || []).some(q => Math.hypot(q.x - x, q.z - z) < q.r + r)) return false;
   return true;
@@ -684,14 +733,24 @@ function renderList() {
   listEl.innerHTML = '';
   let any = false;
   for (const c of counties) {
-    const its = items.filter(it => it.county === c && passes(it)).sort((a, b) => (a.p.end || 9999) - (b.p.end || 9999));
+    const catOrder = Object.keys(CATEGORIES);
+    const its = items.filter(it => it.county === c && passes(it))
+      .sort((a, b) => (a.isRoute - b.isRoute) || (catOrder.indexOf(a.p.cat) - catOrder.indexOf(b.p.cat)) || ((a.p.end || 9999) - (b.p.end || 9999)));
     if (!its.length) continue;
     any = true;
     const h = document.createElement('li'); h.className = 'group'; h.style.setProperty('--c', c.flag);
     h.innerHTML = `<span class="flag"></span>${c.name}<small>${its.length}</small>`;
     h.onclick = () => selectCounty(c);
     listEl.appendChild(h);
+    let lastZone = null;
     for (const it of its) {
+      const zname = it.isRoute ? '中央路網' : CATEGORIES[it.p.cat].zone;
+      if (zname !== lastZone) {
+        lastZone = zname;
+        const zh = document.createElement('li'); zh.className = 'zone';
+        zh.style.setProperty('--c', it.isRoute ? '#1f4f99' : CATEGORIES[it.p.cat].color);
+        zh.textContent = zname; listEl.appendChild(zh);
+      }
       const li = document.createElement('li');
       li.style.setProperty('--c', CATEGORIES[it.p.cat].color);
       li.innerHTML = `<span class="dot"></span><span class="nm">${it.p.name}</span>${it.p.gov === 'central' ? '<span class="gov">中央</span>' : ''}<span class="yr ${it.state}">${stLabel(it.p, it.state)}</span>`;
@@ -740,6 +799,8 @@ document.getElementById('t-rotate').onchange = e => { controls.autoRotate = e.ta
 document.getElementById('toggle-panel').onclick = () => document.body.classList.toggle('panel-open');
 
 // 中央路網圖例
+const REPO = 'https://github.com/k1vink1vin/taiwan-build-island';
+document.getElementById('suggest').href = `${REPO}/issues/new?template=new-project.yml`;
 const legendEl = document.getElementById('legend');
 const LEGEND = [['hsr', '高鐵', '#f27022'], ['tra', '台鐵', '#8f8474'], ['freeway', '國道', '#55585d'], ['road', '省道', '#5b5e62'], ['air', '航線／渡輪', '#1f4f99']];
 legendEl.innerHTML = '<b>中央路網</b>' + LEGEND.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('');
@@ -758,14 +819,15 @@ function showInfo(it) {
     <div class="meta">
       <button class="cty" style="--f:${ct.flag}"><span class="flag"></span>${ct.name}</button>
       <span class="badge ${s}">${s === 'done' ? '已完成' : p.planned ? '規劃中' : '施工中'}</span>
-      ${p.route ? '<span class="badge net">中央路網</span>' : ''}
+      ${p.route ? '<span class="badge net">中央路網</span>' : `<span class="badge zone" style="--z:${c.color}">${c.zone}</span>`}
     </div>
     <div class="years">
       <div><small>開工</small><b>${p.start}</b></div>
       <div class="bar"><i style="width:${s === 'done' ? 100 : 55}%"></i></div>
       <div><small>${p.end ? '完工／通車' : '預計完工'}</small><b>${p.end || '—'}</b></div>
     </div>
-    <p>${p.desc}</p>`;
+    <p>${p.desc}</p>
+    <a class="fix" target="_blank" rel="noopener" href="${REPO}/issues/new?template=fix-project.yml&title=${encodeURIComponent('[資料修正] ' + p.name)}">資料有誤？回報修正 ↗</a>`;
   infoEl.querySelector('.close').onclick = () => select(null);
   infoEl.querySelector('.cty').onclick = () => selectCounty(ct);
   infoEl.classList.add('show');
@@ -793,6 +855,7 @@ function selectCounty(c) {
     <button class="close" aria-label="關閉">×</button>
     <div class="nation"><span class="bigflag" style="background:${c.flag}">${c.short}</span>
       <div><h2>${c.name}</h2><small>${BIOME_NAME[c.biome]}之國 · ${its.length} 項建設</small></div></div>
+    <div class="zones">${c.zones.map(z => `<span style="--c:${CATEGORIES[z.cat].color}"><i></i>${CATEGORIES[z.cat].zone} ${z.plots.length}</span>`).join('')}</div>
     <ul class="mini">${its.map((it, i) => `<li data-i="${i}" style="--c:${CATEGORIES[it.p.cat].color}"><span class="dot"></span>${it.p.name}<em class="${statusAt(it.p, YEAR_MAX)}">${stLabel(it.p, statusAt(it.p, YEAR_MAX))}</em></li>`).join('') || '<li class="none">還沒有收錄建設，歡迎補充</li>'}</ul>
     ${lines.length ? `<p class="links"><b>中央串連：</b>${lines.join('、')}</p>` : ''}`;
   infoEl.querySelector('.close').onclick = () => select(null);
@@ -934,6 +997,7 @@ function animate() {
   }
   const far = camera.position.distanceTo(controls.target);
   for (const l of countyLabels) l.lab.visible = state.labels;
+  for (const l of zoneLabels) { l.lab.getWorldPosition(tmpV); l.lab.visible = state.labels && camera.position.distanceTo(tmpV) < 190; }
   labelRenderer.domElement.classList.toggle('far', far > 260);
 
   controls.update();

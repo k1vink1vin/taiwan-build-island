@@ -1,0 +1,21 @@
+name: 資料修正
+description: 已收錄的建設年份、位置或介紹有誤
+title: "[資料修正] "
+labels: ["資料修正"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: 建設名稱
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 哪裡有誤？正確的是什麼？
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 參考連結

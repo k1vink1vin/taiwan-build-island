@@ -16,6 +16,20 @@
 | 🛍️ 商場商辦 | 信義 A13、微風松高、統一時代、誠品南西、LaLaport 台中、三井 Outlet（林口、台中港、台南）、華泰名品城、裕隆城、宏匯廣場、遠東巨城、南紡購物中心、草衙道、台北雙子星 |
 | 🔬 科技建設 | 台積電寶山 Fab 20、南科 Fab 18、中科 Fab 15／25、高雄 Fab 22、竹南 AP6、嘉義 AP7、Google 彰化資料中心、NVIDIA 北士科總部（規劃中） |
 
+**每個縣市裡，同類的建設集中在一個園區**：捷運鐵道園區、交通園區、公共建設園區、商業園區、半導體科技園區、地標園區，各有自己的地面顏色、圍籬和寫著園區名稱的大門。
+
+## 幫忙補充建設
+
+島上沒有的建設，請到 [「建議新建設」表單](https://github.com/k1vink1vin/taiwan-build-island/issues/new?template=new-project.yml) 填寫（需要 GitHub 帳號），只填名稱也可以。資料有誤請用 [「資料修正」表單](https://github.com/k1vink1vin/taiwan-build-island/issues/new?template=fix-project.yml)。網站右側面板和每張建設卡片上也有連結。
+
+維護者整理建議時，可以用下面的指令列出還沒處理的表單：
+
+```bash
+gh issue list --label 建設建議 --state open
+```
+
+確認資料後加進 `js/data.js`，在 commit 訊息寫 `Closes #編號` 就會自動關閉該表單。
+
 ## 功能
 
 - 捷運以各線車款的車頭為主角：地下線是從隧道口駛出的車頭，高架線是停在車站的列車；台鐵、機捷、輕軌也都有車頭

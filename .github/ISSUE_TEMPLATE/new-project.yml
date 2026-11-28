@@ -1,0 +1,94 @@
+name: 建議新建設
+description: 島上還沒有的建設，填這張表告訴我們
+title: "[新建設] "
+labels: ["建設建議"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        收錄範圍：**2010 年以後已完成、施工中或已確定規劃**的台灣建設，包含會引起人流或關注度高的商場、商辦、科技廠房。
+        只知道名稱也沒關係，其他欄位可以留空。
+  - type: input
+    id: name
+    attributes:
+      label: 建設名稱
+      placeholder: 例如：臺北天空塔
+    validations:
+      required: true
+  - type: dropdown
+    id: county
+    attributes:
+      label: 縣市
+      options:
+        - 基隆市
+        - 臺北市
+        - 新北市
+        - 桃園市
+        - 新竹市
+        - 新竹縣
+        - 苗栗縣
+        - 臺中市
+        - 彰化縣
+        - 南投縣
+        - 雲林縣
+        - 嘉義市
+        - 嘉義縣
+        - 臺南市
+        - 高雄市
+        - 屏東縣
+        - 臺東縣
+        - 花蓮縣
+        - 宜蘭縣
+        - 澎湖縣
+        - 金門縣
+        - 連江縣
+        - 跨縣市（中央路網）
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 類別（會放進該縣市的哪個園區）
+      options:
+        - 軌道建設（捷運、鐵路、輕軌、高鐵）
+        - 交通建設（道路、橋梁、機場、港口）
+        - 公共建築（美術館、圖書館、場館、公園）
+        - 商場商辦（百貨、購物中心、Outlet、辦公大樓）
+        - 半導體科技（晶圓廠、資料中心、科技公司總部）
+        - 地標（其他引起人流或關注的建築）
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: 目前狀態
+      options:
+        - 已完成
+        - 施工中
+        - 規劃中（已核定、尚未動工）
+        - 不確定
+  - type: input
+    id: start
+    attributes:
+      label: 開工年
+      placeholder: 例如：2019
+  - type: input
+    id: end
+    attributes:
+      label: 完工／開幕年
+      placeholder: 例如：2025（施工中可留空）
+  - type: textarea
+    id: desc
+    attributes:
+      label: 簡介
+      description: 一兩句話就好，例如誰設計、有什麼特色
+  - type: textarea
+    id: look
+    attributes:
+      label: 外觀特色（幫助做 3D 模型）
+      description: 例如「雙塔」「波浪屋頂」「玻璃帷幕」「紅磚老建築」，也可以貼照片
+  - type: input
+    id: source
+    attributes:
+      label: 參考連結
+      placeholder: 新聞、官方網站或維基百科

@@ -201,3 +201,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #info .links { font-size: 13px; color: var(--muted); margin-top: 10px; }
 #info .links b { color: var(--ink); }
 .label.planned::after { content: ' 📐'; }
+
+/* ── 園區 ── */
+#list li.zone { font-size: 11px; font-weight: 700; color: var(--c); padding: 6px 8px 2px; cursor: default; letter-spacing: 0.05em; }
+#list li.zone:hover { background: none; }
+.zone-label {
+  font-size: 11px; font-weight: 700; color: var(--c); background: rgba(255,255,255,0.9);
+  border: 1.5px solid var(--c); padding: 1px 7px; border-radius: 6px; pointer-events: none; white-space: nowrap;
+}
+.far .zone-label { display: none; }
+.badge.zone { background: color-mix(in srgb, var(--z) 15%, white); color: var(--z); }
+#info .zones { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+#info .zones span { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--c) 12%, white); color: var(--c); font-weight: 700; }
+#info .zones i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+#info .fix { display: inline-block; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.suggest {
+  display: block; text-align: center; padding: 9px; border-radius: 10px; font-size: 14px; font-weight: 700;
+  background: var(--ink); color: #fff; text-decoration: none;
+}
+.suggest:hover { background: #33424e; }

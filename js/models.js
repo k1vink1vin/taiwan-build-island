@@ -1153,6 +1153,47 @@ B.trench = (p, g, T) => {
   add(g, box(3.2, 1.4, 1.4, mat('#ece6d8'), -1.6, 0, -3.2), box(3.4, 0.12, 1.6, mat('#a5543e'), -1.6, 1.4, -3.2));
 };
 
+// 臺北天空塔：細長、頂部斜切的玻璃塔
+B.skytower = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(6, 1.6, 5, facadeMat('#d5dadd', '#4f6f86', 10, 3, 0.12), 0, 0, -0.6));
+  const skin = facadeMat('#c9d4dc', '#335a78', 4, 30, 0.08);
+  add(g, box(2.4, 11, 2.4, skin, 0, 1.6, -1));
+  const top = extrude([[-1.2, 0], [1.2, 0], [1.2, 0.6], [-1.2, 1.6]], 2.4, skin); top.position.set(0, 12.6, -2.2); g.add(top);
+  for (let x = -1.2; x <= 1.2; x += 0.6) add(g, box(0.06, 11, 0.06, M.steel(), x, 1.6, 0.21));
+  g.add(tree(-3.3, 3.2), tree(3.3, 3.2));
+};
+// 新北市美術館：蘆葦叢中的水平量體
+B.ntpcart = (p, g) => {
+  add(g, lawn(8, 8), water(8.2, 1.6, 0, 3.2));
+  const stone = mat('#cfc8b8');
+  add(g, box(6, 1.1, 2.6, stone, -0.2, 0, -1.4), box(4.6, 1, 2.2, mat('#bdb5a4'), 0.6, 1.1, -0.9), box(0.06, 0.6, 2.6, M.darkGlass(), 2.85, 0.25, -1.4));
+  add(g, box(4.4, 0.06, 0.8, M.grass(), 0.6, 2.1, -0.9));
+  // 蘆葦
+  for (let i = 0; i < 70; i++) {
+    const x = -3.8 + (i * 0.53) % 7.6, z = 0.8 + ((i * 0.37) % 1.6);
+    add(g, cyl(0.02, 0.02, 0.6 + (i % 5) * 0.12, mat(i % 3 ? '#c8b57a' : '#9bab62'), 3, x, 0, z));
+  }
+};
+// 臺中國際會展中心：長形展館＋折板屋頂
+B.convention = (p, g) => {
+  add(g, plaza(8, 8));
+  add(g, box(7, 1.8, 4.6, mat('#e4e6e8'), 0, 0, -1.2), box(6.8, 1.2, 0.08, M.glass(), 0, 0.2, 1.12));
+  for (let i = 0; i < 7; i++) {
+    const f = box(1.02, 0.12, 5, M.white(), -3 + i, 1.8 + (i % 2) * 0.35, -1.2); f.rotation.x = (i % 2 ? 1 : -1) * 0.06; g.add(f);
+  }
+  add(g, box(1.2, 2.8, 1.2, M.glass(), 2.9, 0, 2.2));
+  g.add(tree(-3.3, 2.6), tree(-1.8, 2.8), tree(-0.2, 2.6));
+};
+// 橫山書法藝術館：墨色斜屋頂＋水池
+B.hengshan = (p, g) => {
+  add(g, lawn(8, 8), water(5, 2.4, -0.8, 2));
+  add(g, box(6, 1.2, 3, mat('#ece8df'), 0, 0, -1.6));
+  const roof = box(6.6, 0.2, 3.6, mat('#1f2326'), 0, 1.4, -1.6); roof.rotation.x = 0.16; g.add(roof);
+  add(g, box(5.6, 0.8, 0.05, M.darkGlass(), 0, 0.2, -0.08));
+  g.add(tree(3.2, 2.4), tree(3.4, 1));
+};
+
 // ───────── 施工中：鷹架＋塔吊 ─────────
 function construction(g, T, height) {
   const scaffold = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.4, height, 5.6, 4, 3, 3)), new THREE.LineBasicMaterial({ color: '#e0a030' }));
